@@ -19,7 +19,14 @@ Mesmo padrão da Covered Bridge/BISA: n8n self-hosted + Evolution API + Google S
 Planilha: **REMAKING — LEADS** (aba `leads`, ## Cadência
 
 - **Quando manda:** a cada 10 min, **das 8h às 00h (Brasília), todo dia**, mas só se no fuso do lead forem **8h–20h** (ninguém recebe mensagem de madrugada).
-- **Quanto:** no máximo **1 mensagem por rodada** (+ espera aleatória de até 4 min) e **15 por dia** (`DAILY_LIMIT`). Primeira semana com chip novo: 15. Depois 25–40.
+- **Quanto:** no máximo **1 mensagem por rodada** (+ espera aleatória de até 4 min). **Rampa automática** a partir de `RAMPA_INICIO` (17/12): dias 1–3 = 15/dia · dias 4–7 = 25/dia · depois 40/dia (teto `DAILY_LIMIT`).
+
+## Abordagens (rodízio)
+
+30 variantes em `src/seleciona.js` (aberturas EN/ES/PT, follow-up 1 e despedida), sorteadas por lead e só onde fazem sentido (ex.: "reviews" só pra quem tem reviews, "teste no ChatGPT" só pra quem já tem site).
+Gatilhos: **busca por IA** (`ia`, `ia-teste`), **reviews desperdiçados** (`reviews`), **pergunta curiosa** (`pergunta`, `9pm`), **risco zero** (`risco-zero`), **comparação** (`comparacao`), **pitch de 30s** (`30s`), follow-ups `sim-nao`, `esqueci`, `facil` e despedida `fecho-ficha`.
+Regra: curiosidade com pergunta, nunca afirmação inventada. Sem travessão (o código troca por vírgula).
+A abordagem usada fica na coluna **Abordagem** da planilha e o relatório das 23h50 mostra **% de resposta por abordagem**: depois de umas 100 aberturas, corte as piores.
 - **Quem:** maior Score primeiro (`SCORE_MIN=70`). Follow-up vencido tem prioridade sobre abertura nova.
 - **Sequência por lead:** dia 0 abertura · dia 2 follow-up 1 · dia 5 follow-up 2 · dia 10 vira `perdido` se nunca respondeu.
 - **Respostas:** 24h por dia, todo dia (a IA responde em ~15s, juntando mensagens picadas).

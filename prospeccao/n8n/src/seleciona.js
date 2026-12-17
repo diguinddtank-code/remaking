@@ -8,7 +8,10 @@ const pausaGeral = !!$('Lê pausa geral').first().json.pausa;
 const enviados = Number($('Conta envios').first().json.enviados || 0);
 const rows = $input.all().map(i => i.json).filter(r => r && r.Telefone);
 const agoraNY = DateTime.now().setZone('America/New_York');
-const LIMITE = cfg.TEST_MODE ? Number(cfg.TEST_LIMIT) : Number(cfg.DAILY_LIMIT);
+// Rampa de aquecimento do chip: dias 1–3 = 15/dia, 4–7 = 25/dia, depois 40/dia (nunca passa do DAILY_LIMIT)
+const diasNoAr = cfg.RAMPA_INICIO ? Math.floor(DateTime.now().setZone('America/Sao_Paulo').startOf('day').diff(DateTime.fromISO(String(cfg.RAMPA_INICIO), { zone: 'America/Sao_Paulo' }), 'days').days) : 99;
+const rampa = diasNoAr < 3 ? 15 : diasNoAr < 7 ? 25 : 40;
+const LIMITE = cfg.TEST_MODE ? Number(cfg.TEST_LIMIT) : Math.min(Number(cfg.DAILY_LIMIT), rampa);
 const manual = cfg.manual === true;          // "Teste manual" no modo teste: ignora horário e limite
 if (!(manual && cfg.TEST_MODE) && (pausaGeral || enviados >= LIMITE)) return [];
 
@@ -41,44 +44,92 @@ const NICHE = {
   es: { paving: 'pavimentación', remodeling: 'remodelación', countertops: 'countertops', roofing: 'techos', landscaping: 'jardinería', masonry: 'albañilería', excavation: 'excavación', exterior: 'exteriores', flooring: 'pisos', painting: 'pintura', cleaning: 'limpieza', trades: 'servicios', outro: 'servicios' },
   pt: { paving: 'pavimentação', remodeling: 'reforma', countertops: 'bancadas', roofing: 'telhados', landscaping: 'paisagismo', masonry: 'alvenaria', excavation: 'escavação', exterior: 'área externa', flooring: 'pisos', painting: 'pintura', cleaning: 'limpeza', trades: 'serviços', outro: 'serviços' },
 };
+// Banco de abordagens. Cada variante tem um id (vai pra coluna "Abordagem" da planilha → o relatório mostra
+// quantos responderam por abordagem). Regra: gatilho de curiosidade com PERGUNTA, nunca afirmação inventada
+// (nada de "olhei seu site" ou "seu concorrente aparece": o lead pode desmentir).
 function texto(r, tipo) {
   const lang = ['en', 'es', 'pt'].includes(r.Idioma) ? r.Idioma : 'en';
   const first = primeiroNome(r);
   const company = String(r.Empresa || '').replace(/\s*,?\s*(llc|inc|corp|co)\.?$/i, '').trim();
   const niche = NICHE[lang][r.Nicho] || NICHE[lang].outro;
+  const city = String(r.Cidade || '').trim() || { en: 'your area', es: 'tu zona', pt: 'sua região' }[lang];
   const rev = num(r.Reviews), rat = num(r.Rating);
   const semSite = String(r.NotaSite) === '0' || !r.Site;
   const me = cfg.SDR_NOME;
+  const aN = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;          // a paving / an excavation
+  const de = n => /s$/i.test(n) ? n + "'" : n + "'s";                // Emulsions' / Neil Seal's
   const ola = { en: first ? `Hi ${first}` : 'Hi there', es: first ? `Hola ${first}` : 'Hola', pt: first ? `Oi ${first}` : 'Oi, tudo bem' }[lang];
-  const prova = rev >= 3 ? { en: `${rev} reviews${rat ? ` and a ${rat}★ rating` : ''}`, es: `${rev} reseñas${rat ? ` y ${rat}★` : ''}`, pt: `${rev} avaliações${rat ? ` e nota ${rat}★` : ''}` }[lang] : '';
+  const hey = { en: first ? `Hey ${first}` : 'Hey', es: first ? `Hola ${first}` : 'Hola', pt: first ? `Fala ${first}` : 'Opa, tudo certo' }[lang];
+  const temProva = rev >= 3;
+  const prova = temProva ? { en: `${rev} reviews${rat ? ` and a ${rat}★ rating` : ''}`, es: `${rev} reseñas${rat ? ` y ${rat}★` : ''}`, pt: `${rev} avaliações${rat ? ` e nota ${rat}★` : ''}` }[lang] : '';
+  const quem = { s: semSite, c: !semSite, p: temProva };
+  // w = onde vale: 's' sem site, 'c' com site, 'p' precisa ter reviews; '' = todos
+  const usa = list => { const ok = list.filter(v => !v.w || v.w.split('').every(k => quem[k])); const v = pick(ok); return { id: `${lang}-${tipo === 'abertura' ? '' : tipo + '-'}${v.id}`, t: v.t }; };
 
   if (tipo === 'abertura') {
-    if (lang === 'es') return semSite
-      ? `${ola}, soy ${me} de Remaking Agency. Vi ${company} en Google${prova ? ` — ${prova}` : ''}, pero sin página web propia.\n\nHacemos sitios rápidos para empresas de ${niche} que convierten búsquedas de Google en llamadas. ¿Te preparo una vista previa gratis de cómo quedaría la tuya? Sin costo y sin compromiso.`
-      : `${ola}, soy ${me} de Remaking Agency. Revisé la página de ${company} y con algunos cambios podría traerte bastantes más cotizaciones desde el celular.\n\n¿Te preparo una vista previa gratis para que veas la diferencia?`;
-    if (lang === 'pt') return semSite
-      ? `${ola}! Aqui é o ${me}, da Remaking Agency. Vi a ${company} no Google${prova ? ` — ${prova}` : ''}, mas sem site próprio.\n\nA gente faz sites rápidos pra empresas de ${niche} que transformam busca no Google em ligação. Posso montar uma prévia grátis de como ficaria o de vocês? Sem custo e sem compromisso.`
-      : `${ola}! Aqui é o ${me}, da Remaking Agency. Dei uma olhada no site da ${company} e umas mudanças podem trazer bem mais pedidos de orçamento pelo celular.\n\nPosso montar uma prévia grátis pra você ver a diferença?`;
-    return semSite
-      ? pick([
-          `${ola}, ${me} here from Remaking Agency. Came across ${company} on Google${prova ? ` — ${prova}` : ''}, but no website of your own.\n\nWe build fast websites for ${niche} companies that turn those Google searches into calls. Want me to put together a free preview of what yours could look like? No cost, no strings.`,
-          `${ola}! This is ${me} with Remaking Agency. Found ${company} on Google Maps${prova ? ` (${prova} — nice!)` : ''} but couldn't find a website for you.\n\nWe make mobile-first sites for ${niche} businesses, built to get more calls and quote requests. Can I mock up a free preview for you? Zero cost to look.`,
-        ])
-      : pick([
-          `${ola}, ${me} from Remaking Agency. Took a quick look at ${company}'s website — a few changes could bring you noticeably more quote requests from phones.\n\nMind if I mock up a free preview so you can see the difference?`,
-          `${ola}! ${me} here, Remaking Agency. I checked out ${company}'s site and spotted some quick wins to turn more visitors into calls.\n\nWant a free preview of a refreshed version? No strings attached.`,
-        ]);
+    if (lang === 'en') return usa([
+      // clássicas (as que já rodavam)
+      { id: 'classica', w: 's', t: `${ola}, ${me} here from Remaking Agency. Came across ${company} on Google${prova ? `, ${prova}` : ''}, but no website of your own.\n\nI build fast websites for ${niche} companies that turn those Google searches into calls. Want me to put together a free preview of what yours could look like? No cost, no strings.` },
+      { id: 'classica-site', w: 'c', t: `${ola}, ${me} from Remaking Agency. Most ${niche} websites lose calls on phones for 2 or 3 simple reasons.\n\nWant me to build a free preview of a new version for ${company} so you can compare side by side? No strings.` },
+      // curiosidade: busca por IA
+      { id: 'ia', t: `${ola}, quick question for ${company}: if someone in ${city} asks ChatGPT for the best ${niche} company, does your name come up?\n\nI'm ${me}, I build websites made to show up on Google AND on AI search. Want me to make a free preview of yours so you can see it?` },
+      { id: 'ia-teste', w: 'c', t: `${hey}! Try this: open ChatGPT and ask "best ${niche} company in ${city}". Is ${company} on the list? 👀\n\nI'm ${me} from Remaking Agency. That's exactly what I build sites for. Want a free preview of a version made for Google and AI search?` },
+      // reviews desperdiçados
+      { id: 'reviews', w: 'sp', t: `${ola}, ${me} here. ${company} has ${prova} on Google, that's real trust you earned.\n\nBut when people want to learn more there's no website, and a lot of them just call the next company. Can I build you a free preview so those clicks turn into calls?` },
+      { id: 'reviews-site', w: 'cp', t: `${ola}! ${prova} on Google, people clearly love ${company}.\n\nQuestion: does your website turn visitors into calls as well as your reviews do? I'm ${me}, I can show you with a free preview. Want it?` },
+      // pergunta estranha / curiosidade
+      { id: 'pergunta', w: 's', t: `${hey}, random question for ${aN(niche)} pro 😄 Where do people go after they find ${company} on Google?\n\nI'm ${me}, I build websites for contractors, and I'd love to show you a free preview of yours. Interested?` },
+      { id: '9pm', t: `${ola}! If a homeowner in ${city} finds ${company} at 9pm on their phone, can they request a quote in 10 seconds?\n\nThat's what I build for ${niche} companies. I'm ${me}, Remaking Agency. Want a free preview of yours?` },
+      // risco zero / eu faço antes
+      { id: 'risco-zero', t: `${ola}, ${me} from Remaking Agency. I'd like to build a website for ${company} before you pay anything.\n\nIf you like it, we talk. If not, you just ignore it. Want me to put the preview together?` },
+      // comparação (sem inventar concorrente)
+      { id: 'comparacao', w: 's', t: `${ola}, quick one. People searching for ${niche} in ${city} compare you with companies that have websites.\n\n${company} has what it takes to win that comparison, it just needs a page that sells. I'm ${me}, can I show you a free preview?` },
+      // pitch de 30 segundos
+      { id: '30s', t: `${ola}! ${me} here, Remaking Agency. 30 second pitch:\n\nI build fast websites for ${niche} companies that show up on Google AND AI search, in English and Spanish. I'll make ${de(company)} preview first, free. Want to see it?` },
+    ]);
+    if (lang === 'es') return usa([
+      { id: 'classica', w: 's', t: `${ola}, soy ${me} de Remaking Agency. Vi ${company} en Google${prova ? `, ${prova}` : ''}, pero sin página web propia.\n\nHago sitios rápidos para empresas de ${niche} que convierten búsquedas de Google en llamadas. ¿Te preparo una vista previa gratis de cómo quedaría la tuya? Sin costo y sin compromiso.` },
+      { id: 'classica-site', w: 'c', t: `${ola}, soy ${me} de Remaking Agency. La mayoría de páginas de ${niche} pierden llamadas en el celular por 2 o 3 detalles simples.\n\n¿Te armo una vista previa gratis de una versión nueva para ${company} y comparas?` },
+      { id: 'ia', t: `${ola}, una pregunta rápida: si alguien en ${city} le pide a ChatGPT la mejor empresa de ${niche}, ¿aparece ${company}?\n\nSoy ${me}, hago páginas hechas para salir en Google y en las búsquedas con IA. ¿Te preparo una vista previa gratis?` },
+      { id: 'risco-zero', t: `${ola}, soy ${me} de Remaking Agency. Quiero hacer la página web de ${company} antes de que pagues nada.\n\nSi te gusta, hablamos. Si no, la ignoras. ¿Te la preparo?` },
+      { id: 'reviews', w: 'sp', t: `${ola}! ${company} tiene ${prova} en Google, eso es confianza ganada.\n\nPero cuando la gente quiere saber más no hay página web, y muchos llaman a otra empresa. Soy ${me}, ¿te hago una vista previa gratis?` },
+    ]);
+    return usa([
+      { id: 'classica', w: 's', t: `${ola}! Aqui é o ${me}, da Remaking Agency. Vi a ${company} no Google${prova ? `, ${prova}` : ''}, mas sem site próprio.\n\nEu faço sites rápidos pra empresas de ${niche} que transformam busca no Google em ligação. Posso montar uma prévia grátis de como ficaria o de vocês? Sem custo e sem compromisso.` },
+      { id: 'classica-site', w: 'c', t: `${ola}! Aqui é o ${me}, da Remaking Agency. A maioria dos sites de ${niche} perde ligação no celular por 2 ou 3 detalhes simples.\n\nPosso montar uma prévia grátis de uma versão nova da ${company} pra você comparar?` },
+      { id: 'ia', t: `${hey}! Pergunta rápida: se alguém em ${city} pedir pro ChatGPT a melhor empresa de ${niche}, a ${company} aparece?\n\nAqui é o ${me}, eu faço site feito pra aparecer no Google e nas buscas por IA. Quer que eu monte uma prévia grátis?` },
+      { id: 'risco-zero', t: `${ola}! Aqui é o ${me}, da Remaking Agency. Quero montar o site da ${company} antes de você pagar qualquer coisa.\n\nSe curtir, a gente conversa. Se não, é só ignorar. Posso fazer?` },
+      { id: 'reviews', w: 'sp', t: `${hey}! A ${company} tem ${prova} no Google, isso é confiança que vocês conquistaram.\n\nSó que quem quer saber mais não acha site, e muita gente acaba ligando pra outra empresa. Aqui é o ${me}, posso montar uma prévia grátis?` },
+    ]);
   }
-  if (tipo === 'fu1') return {
-    en: pick([`Hey ${first || 'there'}, just making sure this didn't get buried 🙂 The preview takes about 48h and it's on us.`, `${first ? first + ', ' : ''}quick follow-up — still happy to put together that free website preview for ${company}. Want it?`]),
-    es: `${first ? first + ', ' : ''}¿alcanzaste a ver mi mensaje? La vista previa está lista en 48h y no te cuesta nada 🙂`,
-    pt: `${first ? first + ', ' : ''}conseguiu ver minha mensagem? A prévia fica pronta em 48h e não custa nada 🙂`,
-  }[lang];
-  return {
-    en: `Last one so I don't bother you: if you ever want a new site for ${company}, just reply here. All the best!`,
-    es: `Último mensaje para no molestarte: si algún día quieres una página nueva para ${company}, solo responde aquí. ¡Éxitos!`,
-    pt: `Última mensagem pra não incomodar: se um dia quiser um site novo pra ${company}, é só responder aqui. Sucesso!`,
-  }[lang];
+  if (tipo === 'fu1') {
+    if (lang === 'en') return usa([
+      { id: 'enterrou', t: `${hey}, did this get buried? 🙂 The preview takes me about 48h and costs you nothing to see.` },
+      { id: 'sim-nao', t: `Quick yes or no${first ? ', ' + first : ''}: want the free website preview for ${company}?` },
+      { id: 'esqueci', t: `${hey}, one thing I forgot: the preview also shows how ${company} would come up when someone asks an AI for ${aN(niche)} company in ${city}. Still want it? It's free.` },
+      { id: 'facil', t: `${hey}! To make it easy: just reply with your 3 main services and I'll build ${de(company)} preview. That's all I need.` },
+    ]);
+    if (lang === 'es') return usa([
+      { id: 'enterrou', t: `${first ? first + ', ' : ''}¿alcanzaste a ver mi mensaje? La vista previa está lista en 48h y no te cuesta nada 🙂` },
+      { id: 'sim-nao', t: `Pregunta rápida${first ? ', ' + first : ''}: ¿sí o no a la vista previa gratis de la página de ${company}?` },
+    ]);
+    return usa([
+      { id: 'enterrou', t: `${first ? first + ', ' : ''}conseguiu ver minha mensagem? A prévia fica pronta em 48h e não custa nada 🙂` },
+      { id: 'sim-nao', t: `Rapidinho${first ? ', ' + first : ''}: sim ou não pra prévia grátis do site da ${company}?` },
+    ]);
+  }
+  if (lang === 'en') return usa([
+    { id: 'tchau', t: `Last one so I don't bother you: if you ever want a new site for ${company}, just reply here. All the best!` },
+    { id: 'fecho-ficha', t: `${hey}, should I close ${de(company)} file, or do you still want the free preview? Either answer works 👍` },
+  ]);
+  if (lang === 'es') return usa([
+    { id: 'tchau', t: `Último mensaje para no molestarte: si algún día quieres una página nueva para ${company}, solo responde aquí. ¡Éxitos!` },
+    { id: 'fecho-ficha', t: `${hey}, ¿cierro el archivo de ${company} o todavía quieres la vista previa gratis? Cualquier respuesta está bien 👍` },
+  ]);
+  return usa([
+    { id: 'tchau', t: `Última mensagem pra não incomodar: se um dia quiser um site novo pra ${company}, é só responder aqui. Sucesso!` },
+    { id: 'fecho-ficha', t: `${hey}, fecho a ficha da ${company} ou ainda quer a prévia grátis? Qualquer resposta tá ótima 👍` },
+  ]);
 }
 
 const proximo = (r, dias) => agoraNY.setZone(r.Fuso || 'America/New_York').plus({ days: dias }).toISODate();
@@ -105,12 +156,14 @@ const semTravessao = t => String(t).replace(/\s*[—–]\s*/g, ', ').replace(/, 
 function monta(alvo) {
   const tent = num(alvo.Tentativas);
   const tipo = fu ? (tent === 1 ? 'fu1' : 'fu2') : 'abertura';
-  const t = semTravessao(texto(alvo, tipo));
+  const v = texto(alvo, tipo);
+  const t = semTravessao(v.t);
   const digitos = String(alvo.Telefone).replace(/\D/g, '');
   return {
     tipo, digitos,
     para: cfg.TEST_MODE ? String(cfg.TEST_NUMBER).replace(/\D/g, '') : digitos,
-    texto: cfg.TEST_MODE ? `[TESTE → ${alvo.Empresa} · ${tipo}]\n\n${t}` : t,
+    abordagem: v.id,
+    texto: cfg.TEST_MODE ? `[TESTE → ${alvo.Empresa} · ${v.id}]\n\n${t}` : t,
     textoMemoria: t,
     esperaSeg: manual ? 0 : Math.floor(Math.random() * Number(cfg.ESPERA_MAX_SEG)),
     digitandoMs: Math.min(5000, 1200 + t.length * 20),
@@ -123,6 +176,7 @@ function monta(alvo) {
       ProximoFollowUp: proximo(alvo, tipo === 'abertura' ? 2 : tipo === 'fu1' ? 3 : 5),
       Canal: 'whatsapp',
       WhatsApp: 'SIM',
+      ...(tipo === 'abertura' ? { Abordagem: v.id } : {}),
     },
     semWhatsApp: { Telefone: alvo.Telefone, WhatsApp: 'NAO' },
   };

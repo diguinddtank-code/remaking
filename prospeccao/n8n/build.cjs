@@ -14,7 +14,7 @@ const local = fs.existsSync(LOCAL) ? JSON.parse(fs.readFileSync(LOCAL, 'utf8')) 
 
 const COLS = ['ID', 'Empresa', 'Contato', 'Telefone', 'Email', 'WhatsApp', 'Nicho', 'Cidade', 'Estado', 'Site', 'Instagram',
   'NotaSite', 'Score', 'Origem', 'ETAPA', 'Tentativas', 'UltimoContato', 'ProximoFollowUp', 'Valor', 'OptOut',
-  'Observacoes', 'Criado', 'Rating', 'Reviews', 'Fuso', 'Idioma', 'Motivo', 'Canal'];
+  'Observacoes', 'Criado', 'Rating', 'Reviews', 'Fuso', 'Idioma', 'Motivo', 'Canal', 'Abordagem'];
 
 const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const pequenos = Object.fromEntries(read('pequenos.js').split(/^\/\/# /m).slice(1).map(b => {
@@ -96,7 +96,7 @@ function build(cfg) {
   set('Config', [-560, 780], [
     ['TEST_MODE', cfg.TEST_MODE ?? true, 'boolean'], ['TEST_NUMBER', cfg.TEST_NUMBER || '__SEU_NUMERO__'], ['TEST_LIMIT', 3, 'number'],
     ['MEU_NUMERO', cfg.MEU_NUMERO || '__SEU_NUMERO__'], ['INSTANCIA', 'remaking'], ['SHEET_ID', cfg.SHEET_ID || '__ID_DA_PLANILHA__'], ['ABA', 'leads'],
-    ['DAILY_LIMIT', cfg.DAILY_LIMIT ?? 15, 'number'], ['SCORE_MIN', 70, 'number'], ['HORA_INICIO', 8, 'number'], ['HORA_FIM', 20, 'number'], ['ESPERA_MAX_SEG', 240, 'number'],
+    ['DAILY_LIMIT', cfg.DAILY_LIMIT ?? 40, 'number'], ['RAMPA_INICIO', cfg.RAMPA_INICIO || ''], ['SCORE_MIN', 70, 'number'], ['HORA_INICIO', 8, 'number'], ['HORA_FIM', 20, 'number'], ['ESPERA_MAX_SEG', 240, 'number'],
     ['SDR_NOME', 'Rodrigo'], ['PRECO', 400, 'number'], ['PRECO_CHEIO', 997, 'number'],
     ['BUFFER_SEG', 12, 'number'], ['PAUSA_HUMANO_MIN', 720, 'number'],
   ], true);

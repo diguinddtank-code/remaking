@@ -64,5 +64,7 @@ return [{ json: { avisoTexto: [
   `Enviados hoje: ${enviados} · conversas hoje: ${respHoje}`,
   `Funil: base ${c.base || 0} · abordados ${(c.abordado || 0) + (c.followup || 0)} · responderam ${c.respondeu || 0} · quentes ${(c.interessado || 0) + (c.proposta || 0)} · ganhos ${c.ganho || 0} · perdidos ${c.perdido || 0}`,
   `Sem WhatsApp (tirados da fila): ${semWa}`,
+  (() => { const m = {}; rows.filter(r => r.Abordagem).forEach(r => { const k = r.Abordagem; m[k] ??= [0, 0]; m[k][0]++; if (['respondeu', 'interessado', 'proposta', 'ganho'].includes(String(r.ETAPA)) || String(r.OptOut).toUpperCase() === 'SIM') m[k][1]++; });
+    const l = Object.entries(m).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]); return l.length ? '🧪 Resposta por abordagem:\n' + l.map(([k, [n, r]]) => `• ${k}: ${r}/${n} (${Math.round(100 * r / n)}%)`).join('\n') : ''; })(),
   quentes.length ? '🔥 Quentes:\n' + quentes.map(r => `• ${r.Empresa} — wa.me/${String(r.Telefone).replace(/\D/g, '')}`).join('\n') : '',
 ].filter(Boolean).join('\n') } }];
