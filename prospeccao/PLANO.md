@@ -1,6 +1,6 @@
 # Remaking SDR — Plano passo a passo
 
-> Projeto paralelo, roda no automático: um SDR de IA no WhatsApp que acha empresas brasileiras nos EUA, aborda, qualifica e me entrega o lead quente.
+> Projeto paralelo, roda no automático: um SDR de IA que aborda prestadores de serviço nos EUA (contractors, paving, remodeling… e brasileiros/latinos quando aparecerem), qualifica e me entrega o lead quente.
 > **Oferta:** site de alta conversão por **US$ 400, pagamento único**.
 > Atualizado em 17/12/2026.
 
@@ -8,7 +8,7 @@
 
 ## A ideia em uma linha
 
-Lista de empresas BR nos EUA → filtra quem tem WhatsApp → SDR (n8n + Evolution + GPT) aborda em português → follow-up automático → lead quente cai no meu WhatsApp → eu fecho os US$ 400.
+Lista mestre com Score → checa quem tem WhatsApp → **tem WhatsApp: SDR no WhatsApp · não tem: SDR por email** → IA responde no idioma do lead (EN/ES/PT) → follow-up automático → lead quente cai no meu WhatsApp → eu fecho os US$ 400.
 
 ## Stack (a mesma dos SDRs da Covered Bridge e BISA)
 
@@ -31,24 +31,32 @@ Lista de empresas BR nos EUA → filtra quem tem WhatsApp → SDR (n8n + Evoluti
 
 > ⚠️ O repo é **público**. Lista de lead real vai só em `prospeccao/data/` (ignorada pelo git) ou no Google Sheets. Nunca commitar telefone de lead.
 
-## Fase 1 — Organizar as listas (próximo passo)
+## Fase 1 — Listas ✅ (17/12)
 
-1. Varrer PC + Google Drive atrás das listas de empresas que já tenho.
-2. Juntar tudo na planilha mestre **"REMAKING — LEADS"** no formato do [schema](pipeline/schema.md).
-3. Limpar:
-   - telefone em formato E.164 (`+1XXXXXXXXXX`);
-   - remover duplicados pelo telefone;
-   - marcar `Origem` (de qual lista veio).
-4. Filtrar brasileiros: nome da empresa/dono, site/Instagram em português, nicho típico (cleaning, construção, beleza, food, transporte, imobiliária etc.).
-5. Validar WhatsApp em lote pela Evolution API (`POST /chat/whatsappNumbers/{instancia}`) → preenche a coluna `WhatsApp` com SIM/NAO.
-6. Dar nota pro site atual (0–10). Sem site ou site ruim = prioridade.
-7. Quem passou no filtro vai pra etapa **Qualificado**.
+- [x] Varredura do PC + Drive. Não existe lista de brasileiros; existem 3 scrapes Outscraper de contractors (abr/2026) + 2 planilhas derivadas.
+- [x] [`scripts/consolidar.py`](scripts/consolidar.py) junta tudo → `data/leads-master.csv` (fora do git):
+  **2.220 empresas únicas**, telefone limpo, sem duplicado (telefone, domínio ou nome+estado), sem empresas fechadas, redes/franquias ou não-prestadores.
+- [x] **Score 0–100 (chance de fechar):** sem site próprio +40 · site fraco/builder +20 · 5–150 reviews (pequeno e ativo) +15 · email +5 · nome BR/latino +10/+5 · nicho fora do foco −15 · empresa grande −15.
+  Resultado: **469 com Score ≥70** · 1.145 entre 50–69 · 407 sem site próprio · 1.730 com email.
+- [x] Colunas extras pro SDR personalizar: `Email`, `Score`, `Motivo`, `Rating`, `Reviews`, `Fuso`, `Idioma`.
+- [ ] Rodar `node scripts/evolution.mjs checar data/leads-master.csv` (precisa da API key no `.env`) → coluna `WhatsApp` SIM/NAO.
+- [ ] Subir na planilha **REMAKING — LEADS** (Google Sheets da credencial do n8n) e importar no pipeline.
+- [ ] Depois: scrape novo focado em brasileiros (Outscraper: "brazilian" + nicho em MA, FL, NJ, GA, CT).
 
-**Pronto quando:** planilha mestre com pelo menos 300 leads qualificados com WhatsApp SIM.
+### Estratégia de canais (minha recomendação)
+
+| Grupo | Canal | Por quê |
+|---|---|---|
+| Tem WhatsApp (checado na Evolution) | **WhatsApp** — SDR com IA | Quem usa WhatsApp no negócio nos EUA costuma ser dono imigrante (latino/BR): responde mais e decide sozinho. |
+| Não tem WhatsApp (fixo / americano) | **Email** — sequência de 3 emails | Americano não usa WhatsApp; mensagem fria lá vira denúncia e derruba o número. 1.730 leads têm email. |
+| Respondeu em qualquer canal | Conversa continua no mesmo canal; lead quente → me avisa | |
+
+Ordem de disparo: Score ≥70 primeiro, dentro do horário comercial do **fuso do lead** (coluna `Fuso`), 10h–17h.
+Copy em inglês/espanhol: [copy/abordagem-en.md](copy/abordagem-en.md) · português: [copy/abordagem.md](copy/abordagem.md).
 
 ## Fase 2 — Oferta e copy
 
-1. Página da oferta em `remakingagency.com/sites` com 3 sites de exemplo, prazo (ex: 7 dias) e "US$ 400 pagamento único".
+1. **Preço:** o remakingagency.com mostra US$ 997. O SDR oferece US$ 400 como condição especial de quem pede a prévia pela conversa (âncora de preço). Alinhar isso no site ou numa página `/oferta`.
 2. **Gancho principal (minha recomendação):** prévia grátis. O SDR oferece mostrar como ficaria o site da empresa *antes* de cobrar. Quem aceita vira lead quente.
 3. Scripts em [copy/abordagem.md](copy/abordagem.md): abertura, 2 follow-ups, respostas às objeções e opt-out.
 

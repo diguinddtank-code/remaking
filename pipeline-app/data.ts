@@ -3,9 +3,9 @@
 // sincroniza com o n8n via webhook.
 
 export const FIELDS = [
-  'ID', 'Empresa', 'Contato', 'Telefone', 'WhatsApp', 'Nicho', 'Cidade', 'Estado', 'Site', 'Instagram',
-  'NotaSite', 'Origem', 'ETAPA', 'Tentativas', 'UltimoContato', 'ProximoFollowUp', 'Valor', 'OptOut',
-  'Observacoes', 'Criado',
+  'ID', 'Empresa', 'Contato', 'Telefone', 'Email', 'WhatsApp', 'Nicho', 'Cidade', 'Estado', 'Site', 'Instagram',
+  'NotaSite', 'Score', 'Origem', 'ETAPA', 'Tentativas', 'UltimoContato', 'ProximoFollowUp', 'Valor', 'OptOut',
+  'Observacoes', 'Criado', 'Rating', 'Reviews', 'Fuso', 'Idioma', 'Motivo',
 ] as const;
 export type Field = (typeof FIELDS)[number];
 export type Lead = Record<Field, string>;
@@ -83,7 +83,13 @@ const ALIASES: Partial<Record<Field, string[]>> = {
   Empresa: ['empresa', 'company', 'business', 'business name', 'nome da empresa', 'name', 'nome', 'title'],
   Contato: ['contato', 'contact', 'owner', 'dono', 'responsavel', 'contact name', 'first_name', 'first name'],
   Telefone: ['telefone', 'phone', 'phone number', 'phone_1', 'celular', 'numero', 'tel', 'fone', 'mobile'],
+  Email: ['email', 'e-mail', 'mail'],
   WhatsApp: ['whatsapp', 'tem whatsapp', 'wa'],
+  Score: ['score', 'priority score', 'prioridade'],
+  Rating: ['rating', 'nota google'],
+  Reviews: ['reviews', 'review count'],
+  Fuso: ['fuso', 'time_zone', 'timezone'],
+  Idioma: ['idioma', 'language', 'lang'],
   Nicho: ['nicho', 'category', 'categoria', 'segmento', 'industry', 'tipo', 'type'],
   Cidade: ['cidade', 'city'],
   Estado: ['estado', 'state', 'uf', 'state_code', 'us_state'],

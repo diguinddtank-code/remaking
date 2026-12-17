@@ -1,3 +1,3 @@
-ID,Empresa,Contato,Telefone,WhatsApp,Nicho,Cidade,Estado,Site,Instagram,NotaSite,Origem,ETAPA,Tentativas,UltimoContato,ProximoFollowUp,Valor,OptOut,Observacoes,Criado
-rmk-exemplo-1,Exemplo Cleaning LLC,Fulano,+15550000001,SIM,cleaning,Framingham,MA,,@exemplocleaning,0,modelo,qualificado,0,,,400,,Sem site - prioridade,2026-12-17
-rmk-exemplo-2,Exemplo Construction,Ciclano,+15550000002,?,construcao,Orlando,FL,exemplo.com,,4,modelo,base,0,,,400,,,2026-12-17
+ID,Empresa,Contato,Telefone,Email,WhatsApp,Nicho,Cidade,Estado,Site,Instagram,NotaSite,Score,Origem,ETAPA,Tentativas,UltimoContato,ProximoFollowUp,Valor,OptOut,Observacoes,Criado,Rating,Reviews,Fuso,Idioma,Motivo
+rmk-exemplo-1,Exemplo Paving LLC,John,+15550000001,john@exemplo.com,SIM,paving,Orlando,FL,,,0,90,modelo,qualificado,0,,,400,,,2026-12-17,4.8,27,America/New_York,en,"sem site próprio, 27 reviews (ativo, pequeno)"
+rmk-exemplo-2,Exemplo Remodeling,Carlos,+15550000002,,?,remodeling,Dallas,TX,exemplo.com,,3,60,modelo,base,0,,,400,,,2026-12-17,4.5,12,America/Chicago,es,site fraco/builder

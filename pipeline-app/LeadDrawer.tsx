@@ -97,6 +97,16 @@ export default function LeadDrawer({ lead, isNew, onSave, onDelete, onClose }: P
         )}
 
         <div className="drawer-body">
+          {(draft.Score || draft.Rating) && (
+            <section className="drawer-section score-box">
+              {draft.Score && <div className={`score-n${Number(draft.Score) >= 70 ? ' hi' : ''}`}><b>{draft.Score}</b><span>score</span></div>}
+              <div className="score-why">
+                <span>{draft.Motivo || 'Chance de fechar'}</span>
+                {draft.Rating && <small>★ {draft.Rating}{draft.Reviews ? ` · ${draft.Reviews} reviews no Google` : ''}{draft.Fuso ? ` · ${draft.Fuso.replace('America/', '').replace('_', ' ')}` : ''}</small>}
+              </div>
+            </section>
+          )}
+
           <section className="drawer-section">
             <h3>Etapa</h3>
             <div className="stage-picker">
@@ -137,6 +147,8 @@ export default function LeadDrawer({ lead, isNew, onSave, onDelete, onClose }: P
                   ))}
                 </div>
               </label>
+              {input('Email', 'Email', { type: 'email', inputMode: 'email' })}
+              {input('Idioma', 'Idioma (en / es / pt)', { maxLength: 2, placeholder: 'en' })}
               {input('Cidade', 'Cidade')}
               {input('Estado', 'Estado', { maxLength: 2, placeholder: 'MA' })}
             </div>

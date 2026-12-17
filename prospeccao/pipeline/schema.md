@@ -24,6 +24,12 @@ Mesmas colunas no Google Sheets, no CSV e no pipeline (`index.html`). O n8n lê 
 | OptOut | SIM / vazio | n8n | SIM = nunca mais mandar nada |
 | Observacoes | pediu prévia, quer cor azul | SDR / eu | |
 | Criado | 2026-12-17 | import | |
+| Email | owner@empresa.com | lista | canal de email pra quem não tem WhatsApp |
+| Score | 85 | consolidar.py | 0–100, chance de fechar (ver PLANO.md) |
+| Motivo | sem site próprio, 27 reviews | consolidar.py | por que ganhou essa nota — a IA usa na abertura |
+| Rating / Reviews | 4.8 / 27 | lista | nota e nº de reviews no Google |
+| Fuso | America/New_York | consolidar.py | horário de envio respeita o fuso do lead |
+| Idioma | en / es / pt | consolidar.py / SDR | idioma da abordagem |
 
 ## Etapas (coluna ETAPA)
 

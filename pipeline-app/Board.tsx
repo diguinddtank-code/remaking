@@ -293,8 +293,9 @@ function Card({ lead: l, onPointerDown, onOpen }: { lead: Lead; onPointerDown: (
       </div>
       {(l.Contato || place) && <p className="card-sub">{[l.Contato, place].filter(Boolean).join(' · ')}</p>}
       <div className="card-tags">
+        {l.Score && <span className={`tag tag-score${Number(l.Score) >= 70 ? ' hi' : ''}`} title={l.Motivo || 'Score'}>{l.Score}</span>}
         {l.Nicho && <span className="tag">{l.Nicho}</span>}
-        {!l.Site && <span className="tag tag-hot">sem site</span>}
+        {(!l.Site || l.NotaSite === '0') && <span className="tag tag-hot">sem site</span>}
         {l.WhatsApp === 'NAO' && <span className="tag tag-bad">sem WhatsApp</span>}
         {l.OptOut === 'SIM' && <span className="tag tag-bad">opt-out</span>}
       </div>
