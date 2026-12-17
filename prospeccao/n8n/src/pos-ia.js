@@ -21,7 +21,8 @@ if ((RANK[etapa] ?? 0) < 3 && etapa !== 'perdido') etapa = 'respondeu';
 const hoje = DateTime.now().setZone('America/New_York').toFormat('MM/dd');
 const obs = nota ? `${hoje} ${nota}${p.observacoes ? ' | ' + p.observacoes : ''}`.slice(0, 1500) : p.observacoes;
 const ficouQuente = ['interessado', 'proposta'].includes(etapa) && etapa !== atual;
-const avisar = ficouQuente || etapaIA === 'humano';
+// humano: avisa só quando a Luna anotou algo novo (evita 3 avisos pela mesma ligação)
+const avisar = ficouQuente || (etapaIA === 'humano' && !!nota);
 
 // quebra em até 3 mensagens (parágrafos), "digitando" proporcional
 let blocos = out ? out.split(/\n[ \t]*\n+/).map(b => b.trim()).filter(Boolean) : [];

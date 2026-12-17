@@ -19,16 +19,17 @@ if (ehTeste && cfg.TEST_MODE && ctxTeste) lead = ctxTeste;
 function idiomaDe(txt) {
   const t = ' ' + String(txt ?? '').toLowerCase().replace(/[^a-zà-ÿ0-9ç\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
   const conta = l => l.reduce((n, w) => n + (t.includes(' ' + w + ' ') ? 1 : 0), 0);
-  const pt = conta(['oi', 'olá', 'ola', 'você', 'voce', 'quanto', 'custa', 'obrigado', 'obrigada', 'não', 'nao', 'gostaria', 'bom', 'boa', 'tudo', 'muito', 'também', 'tambem', 'então', 'entao', 'qual', 'quero', 'pode', 'tô', 'tá', 'né', 'site', 'empresa', 'sim']) + (/[ãõç]/.test(t) ? 2 : 0);
-  const en = conta(['hi', 'hello', 'hey', 'the', 'is', 'are', 'how', 'much', 'my', 'thanks', 'thank', 'you', 'please', 'what', 'when', 'where', 'can', 'i', 'want', 'yes', 'yeah', 'sure', 'ok', 'website', 'price', 'cost', 'who', 'this', 'interested', 'not', 'no']);
-  const es = conta(['hola', 'quiero', 'cuánto', 'cuanto', 'cuesta', 'gracias', 'sí', 'si', 'para', 'por', 'favor', 'buenas', 'buenos', 'tiene', 'información', 'informacion', 'dónde', 'donde', 'el', 'la', 'es', 'está', 'esta', 'qué', 'que', 'página', 'pagina', 'precio']);
+  const pt = conta(['oi', 'olá', 'ola', 'você', 'voce', 'quanto', 'custa', 'obrigado', 'obrigada', 'não', 'nao', 'gostaria', 'bom', 'boa', 'tudo', 'muito', 'também', 'tambem', 'então', 'entao', 'qual', 'quero', 'pode', 'tô', 'tá', 'né', 'site', 'empresa', 'sim', 'serviços', 'servicos', 'trabalhamos', 'ligação', 'ligacao', 'amanhã', 'amanha', 'beleza', 'valeu', 'blz', 'vocês', 'voces', 'agora', 'mais', 'mas', 'eu', 'pra', 'com']) + (/[ãõ]|ção|ções/.test(t) ? 2 : 0);
+  const en = conta(['hi', 'hello', 'hey', 'the', 'is', 'are', 'how', 'much', 'my', 'thanks', 'thank', 'you', 'please', 'what', 'when', 'where', 'can', 'i', 'want', 'yes', 'yeah', 'sure', 'ok', 'website', 'price', 'cost', 'who', 'this', 'interested', 'not', 'no', 'to', 'it', 'now', 'ready', 'got', 'send', 'just', 'do', 'we', 'our', 'for', 'and', 'that', 'if', 'so', 'cool', 'sounds', 'good', 'need', 'call', 'me', 'your', 'have', 'get', 'u', 'ya', 'thx', 'lmk', 'yep', 'nope', 'nah', 'great', 'later']);
+  const es = conta(['hola', 'quiero', 'cuánto', 'cuanto', 'cuesta', 'gracias', 'sí', 'si', 'para', 'por', 'favor', 'buenas', 'buenos', 'tiene', 'información', 'informacion', 'dónde', 'donde', 'el', 'la', 'es', 'está', 'esta', 'qué', 'que', 'página', 'pagina', 'precio', 'y', 'de', 'en', 'los', 'las', 'son', 'con', 'muy', 'claro', 'perfecto', 'bueno', 'vale', 'tengo', 'necesito', 'quisiera', 'servicios', 'trabajamos', 'mándame', 'mandame', 'pago', 'mes', 'ya', 'pero', 'cómo', 'como', 'también', 'tambien', 'usted', 'ustedes']);
   const max = Math.max(pt, en, es);
   if (max < 2) return '';
   if (pt === max && pt > es) return 'pt';
   if (en === max && en > es) return 'en';
   return 'es';
 }
-const idioma = idiomaDe(mensagem) || (lead && lead.Idioma) || 'en';
+const detectado = idiomaDe(mensagem);
+const idioma = detectado || (lead && lead.Idioma) || 'en';
 const NOMES = { en: 'ENGLISH', es: 'SPANISH (español)', pt: 'BRAZILIAN PORTUGUESE' };
 
 // Opt-out claro e curto: responde 1 vez e nunca mais manda nada (não gasta IA)
@@ -73,5 +74,7 @@ return [{ json: {
   optout,
   mensagem,
   contexto,
-  agentInput: `${mensagem}\n\n[system: reply in ${NOMES[idioma]}]`,
+  agentInput: detectado
+    ? `${mensagem}\n\n[system: reply in ${NOMES[idioma]}]`
+    : `${mensagem}\n\n[system: reply in the same language the lead is writing in (if unclear: ${NOMES[idioma]})]`,
 } }];
