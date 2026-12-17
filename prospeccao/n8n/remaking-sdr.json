@@ -328,6 +328,12 @@
        "name": "PAUSA_HUMANO_MIN",
        "value": 720,
        "type": "number"
+      },
+      {
+       "id": "267f1b8f-4872-fd13-10d4-63eaf3f945e8",
+       "name": "PIPELINE_KEY",
+       "value": "",
+       "type": "string"
       }
      ]
     }
@@ -416,6 +422,30 @@
        },
        "renameOutput": true,
        "outputKey": "relatorio"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "480ec438-a2e5-3d20-b00d-153faaded650",
+          "leftValue": "={{ $json.rota }}",
+          "rightValue": "pipeline",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "pipeline"
       }
      ]
     },
@@ -3812,6 +3842,825 @@
    "parameters": {
     "jsCode": "// Relatório das 17h (NY): funil, enviados hoje e leads quentes.\r\nconst cfg = $('Config').first().json;\r\nconst rows = $input.all().map(i => i.json).filter(r => r && r.Telefone);\r\nconst enviados = Number($('Conta envios (relatório)').first().json.enviados || 0);\r\nconst c = {}; rows.forEach(r => { const e = String(r.ETAPA || 'base').toLowerCase(); c[e] = (c[e] || 0) + 1; });\r\nconst hoje = DateTime.now().setZone('America/Sao_Paulo').toISODate();\r\nconst respHoje = rows.filter(r => ['respondeu', 'interessado', 'proposta'].includes(String(r.ETAPA)) && String(r.UltimoContato || '').startsWith(hoje)).length;\r\nconst quentes = rows.filter(r => ['interessado', 'proposta'].includes(String(r.ETAPA))).slice(0, 8);\r\nconst semWa = rows.filter(r => String(r.WhatsApp).toUpperCase() === 'NAO').length;\r\nreturn [{ json: { avisoTexto: [\r\n  `📊 *Remaking SDR · ${hoje}*${cfg.TEST_MODE ? ' (MODO TESTE)' : ''}`,\r\n  `Na fila (Score ≥ ${cfg.SCORE_MIN}, nunca abordados): ${rows.filter(r => ['base', 'qualificado'].includes(String(r.ETAPA || 'base')) && Number(r.Score) >= Number(cfg.SCORE_MIN) && String(r.WhatsApp).toUpperCase() !== 'NAO').length}`,\r\n  `Enviados hoje: ${enviados} · conversas hoje: ${respHoje}`,\r\n  `Funil: base ${c.base || 0} · abordados ${(c.abordado || 0) + (c.followup || 0)} · responderam ${c.respondeu || 0} · quentes ${(c.interessado || 0) + (c.proposta || 0)} · ganhos ${c.ganho || 0} · perdidos ${c.perdido || 0}`,\r\n  `Sem WhatsApp (tirados da fila): ${semWa}`,\r\n  (() => { const m = {}; rows.filter(r => r.Abordagem).forEach(r => { const k = r.Abordagem; m[k] ??= [0, 0]; m[k][0]++; if (['respondeu', 'interessado', 'proposta', 'ganho'].includes(String(r.ETAPA)) || String(r.OptOut).toUpperCase() === 'SIM') m[k][1]++; });\r\n    const l = Object.entries(m).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]); return l.length ? '🧪 Resposta por abordagem:\\n' + l.map(([k, [n, r]]) => `• ${k}: ${r}/${n} (${Math.round(100 * r / n)}%)`).join('\\n') : ''; })(),\r\n  quentes.length ? '🔥 Quentes:\\n' + quentes.map(r => `• ${r.Empresa} — wa.me/${String(r.Telefone).replace(/\\D/g, '')}`).join('\\n') : '',\r\n].filter(Boolean).join('\\n') } }];\n"
    }
+  },
+  {
+   "id": "99746e6a-0d5e-37bc-e6e9-46daea212f0c",
+   "name": "Nota · Pipeline",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -1000,
+    2060
+   ],
+   "parameters": {
+    "content": "## 4 · PIPELINE, API do remaking.vercel.app/pipeline (lista, edita e apaga leads da planilha). Header x-api-key = PIPELINE_KEY.",
+    "width": 3000,
+    "height": 110,
+    "color": 6
+   }
+  },
+  {
+   "id": "0d84921f-9c0c-fcbf-49f1-249e52aa82e8",
+   "name": "Pipeline (lê)",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    -1000,
+    2200
+   ],
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "remaking-pipeline-TROQUE-ESTE-PATH",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "*"
+    }
+   },
+   "webhookId": "6fdc8e5d-05dc-b2e6-cd9e-860f15786b06"
+  },
+  {
+   "id": "d4f503ec-0156-4670-225b-1bffd3560084",
+   "name": "Pipeline (grava)",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    -1000,
+    2380
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "remaking-pipeline-TROQUE-ESTE-PATH",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "*"
+    }
+   },
+   "webhookId": "3635de37-aaa5-2516-e880-6ea5086678b7"
+  },
+  {
+   "id": "b88d7771-1bf2-5d9b-1895-60fabb7e1ba0",
+   "name": "Rota: pipeline",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    -780,
+    2290
+   ],
+   "parameters": {
+    "mode": "manual",
+    "includeOtherFields": true,
+    "options": {},
+    "assignments": {
+     "assignments": [
+      {
+       "id": "388df4e8-4a7a-4957-74b1-cf4c39ee0041",
+       "name": "rota",
+       "value": "pipeline",
+       "type": "string"
+      },
+      {
+       "id": "bc5cfa9c-374b-d2da-af23-3196c315dc1c",
+       "name": "acao",
+       "value": "={{ $json.query?.action || $json.body?.action || '' }}",
+       "type": "string"
+      },
+      {
+       "id": "5c2872fd-ec4b-1f59-0363-efe9ad021c54",
+       "name": "chaveOk",
+       "value": "={{ !!$json.headers?.['x-api-key'] }}",
+       "type": "boolean"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "8a062f62-b128-7756-56c4-045bd1a387a1",
+   "name": "Chave certa?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -120,
+    2200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "b96b6522-6845-3942-0398-20a72b7566f5",
+       "leftValue": "={{ String($('Config').first().json.PIPELINE_KEY).length >= 20 && $('Rota: pipeline').first().json.headers['x-api-key'] === $('Config').first().json.PIPELINE_KEY }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "c4111cf6-a3b7-172d-5d98-a1954a87a9bc",
+   "name": "Responde 401",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    100,
+    2380
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ ok: false, erro: 'chave inválida' }) }}",
+    "options": {
+     "responseCode": 401
+    }
+   }
+  },
+  {
+   "id": "ee7fcefe-383f-637f-05c8-2b32f80c259f",
+   "name": "Que ação?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    100,
+    2200
+   ],
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "d3113891-8524-32db-5775-d7bf24e5f567",
+          "leftValue": "={{ $('Rota: pipeline').first().json.acao }}",
+          "rightValue": "list",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "list"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "fe0c1583-bdb1-94a4-d939-4acb46b07e1d",
+          "leftValue": "={{ $('Rota: pipeline').first().json.acao }}",
+          "rightValue": "update",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "update"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "0cb14b13-60cf-31fc-1d7f-6b0883697481",
+          "leftValue": "={{ $('Rota: pipeline').first().json.acao }}",
+          "rightValue": "delete",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "delete"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra"
+    }
+   }
+  },
+  {
+   "id": "67cc919f-bca5-3d05-d879-79889cdde54d",
+   "name": "Lê leads (pipeline)",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    320,
+    2080
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "resource": "sheet",
+    "operation": "read",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $('Config').first().json.SHEET_ID }}"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $('Config').first().json.ABA }}"
+    },
+    "options": {}
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "tZTyRYAYezwUZDdX",
+     "name": "Rodrigo Sistema"
+    }
+   },
+   "retryOnFail": true,
+   "waitBetweenTries": 2000,
+   "alwaysOutputData": true
+  },
+  {
+   "id": "d2e7a00a-409e-4af1-bc1a-ef63a1643d34",
+   "name": "Responde lista",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    540,
+    2080
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify($input.all().map(i => i.json).filter(l => l.ID).map(({ row_number, ...l }) => l)) }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "73b8e1dd-dc3b-4d0d-4f9e-4d7397634f5c",
+   "name": "Campos do pipeline",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    320,
+    2200
+   ],
+   "parameters": {
+    "jsCode": "const COLS = [\"ID\",\"Empresa\",\"Contato\",\"Telefone\",\"Email\",\"WhatsApp\",\"Nicho\",\"Cidade\",\"Estado\",\"Site\",\"Instagram\",\"NotaSite\",\"Score\",\"Origem\",\"ETAPA\",\"Tentativas\",\"UltimoContato\",\"ProximoFollowUp\",\"Valor\",\"OptOut\",\"Observacoes\",\"Criado\",\"Rating\",\"Reviews\",\"Fuso\",\"Idioma\",\"Motivo\",\"Canal\",\"Abordagem\"];\nconst l = $('Rota: pipeline').first().json.body?.lead || {};\nif (!l.ID) return [{ json: { semId: true } }];\nreturn [{ json: Object.fromEntries(Object.entries(l).filter(([k, v]) => COLS.includes(k) && v !== undefined && v !== null).map(([k, v]) => [k, String(v)])) }];\n"
+   }
+  },
+  {
+   "id": "b7faf503-c211-1d5f-9d6f-ef57ec0e550a",
+   "name": "Tem ID?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    540,
+    2200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "e51a0246-8288-eee2-1fcd-ef59e18b7524",
+       "leftValue": "={{ !$json.semId }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "b4b0ffee-dafd-d1de-6be0-569c84c71187",
+   "name": "Grava lead (pipeline)",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    760,
+    2200
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "resource": "sheet",
+    "operation": "appendOrUpdate",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $('Config').first().json.SHEET_ID }}"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $('Config').first().json.ABA }}"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "ID"
+     ],
+     "schema": [
+      {
+       "id": "ID",
+       "displayName": "ID",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Empresa",
+       "displayName": "Empresa",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Contato",
+       "displayName": "Contato",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Telefone",
+       "displayName": "Telefone",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Email",
+       "displayName": "Email",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "WhatsApp",
+       "displayName": "WhatsApp",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Nicho",
+       "displayName": "Nicho",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Cidade",
+       "displayName": "Cidade",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Estado",
+       "displayName": "Estado",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Site",
+       "displayName": "Site",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Instagram",
+       "displayName": "Instagram",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "NotaSite",
+       "displayName": "NotaSite",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Score",
+       "displayName": "Score",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Origem",
+       "displayName": "Origem",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "ETAPA",
+       "displayName": "ETAPA",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Tentativas",
+       "displayName": "Tentativas",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "UltimoContato",
+       "displayName": "UltimoContato",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "ProximoFollowUp",
+       "displayName": "ProximoFollowUp",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Valor",
+       "displayName": "Valor",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "OptOut",
+       "displayName": "OptOut",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Observacoes",
+       "displayName": "Observacoes",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Criado",
+       "displayName": "Criado",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Rating",
+       "displayName": "Rating",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Reviews",
+       "displayName": "Reviews",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Fuso",
+       "displayName": "Fuso",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Idioma",
+       "displayName": "Idioma",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Motivo",
+       "displayName": "Motivo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Canal",
+       "displayName": "Canal",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Abordagem",
+       "displayName": "Abordagem",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      }
+     ]
+    },
+    "options": {
+     "cellFormat": "RAW",
+     "handlingExtraData": "ignoreIt"
+    }
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "tZTyRYAYezwUZDdX",
+     "name": "Rodrigo Sistema"
+    }
+   },
+   "retryOnFail": true,
+   "waitBetweenTries": 2000
+  },
+  {
+   "id": "5721f94c-68a9-7ca0-06aa-d95663471c89",
+   "name": "Responde ok",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    980,
+    2200
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+    "options": {
+     "responseCode": 200
+    }
+   }
+  },
+  {
+   "id": "d470abc7-01ef-d2e7-8032-e46348dc216b",
+   "name": "Responde sem ID",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    760,
+    2360
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ ok: false, erro: 'lead sem ID' }) }}",
+    "options": {
+     "responseCode": 400
+    }
+   }
+  },
+  {
+   "id": "afc9b535-321a-ef05-d453-a27e824a63e4",
+   "name": "Acha linha (pipeline)",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    320,
+    2540
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "resource": "sheet",
+    "operation": "read",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $('Config').first().json.SHEET_ID }}"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $('Config').first().json.ABA }}"
+    },
+    "filtersUI": {
+     "values": [
+      {
+       "lookupColumn": "ID",
+       "lookupValue": "={{ $('Rota: pipeline').first().json.body?.lead?.ID || '__sem_id__' }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "tZTyRYAYezwUZDdX",
+     "name": "Rodrigo Sistema"
+    }
+   },
+   "retryOnFail": true,
+   "waitBetweenTries": 2000,
+   "alwaysOutputData": true
+  },
+  {
+   "id": "13e9492c-25a4-e6c5-aba5-2ae3675318da",
+   "name": "Achou a linha?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    540,
+    2540
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "8b4cf175-8913-61f9-4bf2-d87653b0ede8",
+       "leftValue": "={{ Number($json.row_number) >= 2 && $json.ID === $('Rota: pipeline').first().json.body?.lead?.ID }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "b9a0f0e6-65fa-b991-4f2d-12ed007efe4e",
+   "name": "Apaga linha (pipeline)",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    760,
+    2540
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "resource": "sheet",
+    "operation": "delete",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $('Config').first().json.SHEET_ID }}"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $('Config').first().json.ABA }}"
+    },
+    "toDelete": "rows",
+    "startIndex": "={{ $json.row_number }}",
+    "numberToDelete": 1
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "tZTyRYAYezwUZDdX",
+     "name": "Rodrigo Sistema"
+    }
+   }
+  },
+  {
+   "id": "6d95a531-1d0d-fda9-e1df-103481798db0",
+   "name": "Responde apagado",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    980,
+    2540
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+    "options": {
+     "responseCode": 200
+    }
+   }
+  },
+  {
+   "id": "3a9709e5-1259-bd55-96c6-adaa1c783d1b",
+   "name": "Responde ação?",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    320,
+    2720
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ ok: false, erro: 'action deve ser list, update ou delete' }) }}",
+    "options": {
+     "responseCode": 400
+    }
+   }
   }
  ],
  "connections": {
@@ -3944,6 +4793,13 @@
     [
      {
       "node": "Conta envios (relatório)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Chave certa?",
       "type": "main",
       "index": 0
      }
@@ -4776,6 +5632,180 @@
     [
      {
       "node": "Me avisa",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pipeline (lê)": {
+   "main": [
+    [
+     {
+      "node": "Rota: pipeline",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pipeline (grava)": {
+   "main": [
+    [
+     {
+      "node": "Rota: pipeline",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Rota: pipeline": {
+   "main": [
+    [
+     {
+      "node": "Config",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Chave certa?": {
+   "main": [
+    [
+     {
+      "node": "Que ação?",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Responde 401",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Que ação?": {
+   "main": [
+    [
+     {
+      "node": "Lê leads (pipeline)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Campos do pipeline",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Acha linha (pipeline)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Responde ação?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lê leads (pipeline)": {
+   "main": [
+    [
+     {
+      "node": "Responde lista",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Campos do pipeline": {
+   "main": [
+    [
+     {
+      "node": "Tem ID?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tem ID?": {
+   "main": [
+    [
+     {
+      "node": "Grava lead (pipeline)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Responde sem ID",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Grava lead (pipeline)": {
+   "main": [
+    [
+     {
+      "node": "Responde ok",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Acha linha (pipeline)": {
+   "main": [
+    [
+     {
+      "node": "Achou a linha?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Achou a linha?": {
+   "main": [
+    [
+     {
+      "node": "Apaga linha (pipeline)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Responde apagado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Apaga linha (pipeline)": {
+   "main": [
+    [
+     {
+      "node": "Responde apagado",
       "type": "main",
       "index": 0
      }

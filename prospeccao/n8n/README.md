@@ -64,7 +64,11 @@ Todo dia **23h50** chega o resumo: enviados, fila, funil e lista de quentes.
 
 . Tudo certo: `TEST_MODE=false`. Começar com `DAILY_LIMIT=15` por 1 semana (chip novo), depois 25–40.
 
-## API do pipeline (Fase 6, ainda não feito)
+## API do pipeline (no ar)
 
-- `GET  {url}?action=list` → `[{ID, Empresa, ..., ETAPA}]`
-- `POST {url}` body `{action:"update", lead:{ID, ...campos}}` → `{ok:true}` · header `x-api-key`
+Rota 4 do workflow. O `remaking.vercel.app/pipeline` lê e grava a mesma planilha do SDR.
+- `GET  {url}?action=list` → todos os leads
+- `POST {url}` `{action:"update", lead:{ID, ...só os campos alterados}}` → grava (ID novo = linha nova)
+- `POST {url}` `{action:"delete", lead:{ID}}` → apaga a linha
+- Header `x-api-key` = `PIPELINE_KEY`. URL e chave ficam em `config.local.json` e em `data/pipeline-acesso.txt` (fora do git).
+- O app manda só o que mudou, pra não desfazer o que o SDR gravou. Mover pra `perdido`, `proposta` ou `ganho` tira o lead da cadência.

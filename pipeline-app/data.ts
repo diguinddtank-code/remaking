@@ -5,7 +5,7 @@
 export const FIELDS = [
   'ID', 'Empresa', 'Contato', 'Telefone', 'Email', 'WhatsApp', 'Nicho', 'Cidade', 'Estado', 'Site', 'Instagram',
   'NotaSite', 'Score', 'Origem', 'ETAPA', 'Tentativas', 'UltimoContato', 'ProximoFollowUp', 'Valor', 'OptOut',
-  'Observacoes', 'Criado', 'Rating', 'Reviews', 'Fuso', 'Idioma', 'Motivo',
+  'Observacoes', 'Criado', 'Rating', 'Reviews', 'Fuso', 'Idioma', 'Motivo', 'Canal', 'Abordagem',
 ] as const;
 export type Field = (typeof FIELDS)[number];
 export type Lead = Record<Field, string>;

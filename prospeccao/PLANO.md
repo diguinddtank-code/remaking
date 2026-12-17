@@ -93,7 +93,7 @@ Leads na planilha **REMAKING — LEADS** (2.220). Começa em `TEST_MODE` (tudo v
 
 ## Fase 6 — Escala + pipeline conectado
 
-- Dashboard lê e grava direto na planilha via webhook do n8n (engrenagem no pipeline já tem o campo).
+- ✅ (17/12) Pipeline lê e grava direto na planilha via webhook do n8n (rota 4 do SDR).
 - Mais listas (Google Maps por cidade com forte presença BR: MA, FL, NJ, GA, CT, NY, TX).
 - Upsell pós-venda: manutenção mensal, Google Business, tráfego pago.
 

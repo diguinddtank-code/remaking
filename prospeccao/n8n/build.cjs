@@ -57,13 +57,13 @@ function build(cfg) {
   const sheetDoc = { __rl: true, mode: 'id', value: `={{ ${C('SHEET_ID')} }}` };
   const sheetTab = { __rl: true, mode: 'name', value: `={{ ${C('ABA')} }}` };
   const schema = COLS.map(c => ({ id: c, displayName: c, required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true }));
-  const sheetsRead = (name, pos, filter, extra = {}) => node(name, 'n8n-nodes-base.googleSheets', 4.7, pos, {
+  const sheetsRead = (name, pos, filter, extra = {}, col = 'Telefone') => node(name, 'n8n-nodes-base.googleSheets', 4.7, pos, {
     authentication: 'oAuth2', resource: 'sheet', operation: 'read', documentId: sheetDoc, sheetName: sheetTab,
-    ...(filter ? { filtersUI: { values: [{ lookupColumn: 'Telefone', lookupValue: filter }] } } : {}), options: {} },
+    ...(filter ? { filtersUI: { values: [{ lookupColumn: col, lookupValue: filter }] } } : {}), options: {} },
   { credentials: CRED.sheets, retryOnFail: true, waitBetweenTries: 2000, ...extra });
-  const sheetsWrite = (name, pos, op = 'update') => node(name, 'n8n-nodes-base.googleSheets', 4.7, pos, {
+  const sheetsWrite = (name, pos, op = 'update', match = 'Telefone') => node(name, 'n8n-nodes-base.googleSheets', 4.7, pos, {
     authentication: 'oAuth2', resource: 'sheet', operation: op, documentId: sheetDoc, sheetName: sheetTab,
-    columns: { mappingMode: 'autoMapInputData', value: {}, matchingColumns: ['Telefone'], schema },
+    columns: { mappingMode: 'autoMapInputData', value: {}, matchingColumns: [match], schema },
     options: { cellFormat: 'RAW', handlingExtraData: 'ignoreIt' } },
   { credentials: CRED.sheets, retryOnFail: true, waitBetweenTries: 2000 });
   const evoSend = (name, pos, para, texto, delay, extra = {}) => node(name, 'n8n-nodes-evolution-api.evolutionApi', 1, pos, {
@@ -99,10 +99,11 @@ function build(cfg) {
     ['DAILY_LIMIT', cfg.DAILY_LIMIT ?? 40, 'number'], ['RAMPA_INICIO', cfg.RAMPA_INICIO || ''], ['SCORE_MIN', 70, 'number'], ['HORA_INICIO', 8, 'number'], ['HORA_FIM', 20, 'number'], ['ESPERA_MAX_SEG', 240, 'number'],
     ['SDR_NOME', 'Rodrigo'], ['PRECO', 400, 'number'], ['PRECO_CHEIO', 997, 'number'],
     ['BUFFER_SEG', 12, 'number'], ['PAUSA_HUMANO_MIN', 720, 'number'],
+    ['PIPELINE_KEY', cfg.PIPELINE_KEY || ''],
   ], true);
   link('Rota: entrada', 'Config'); link('Rota: ciclo', 'Config'); link('Rota: teste manual', 'Config'); link('Rota: relatório', 'Config');
   node('Qual rota?', 'n8n-nodes-base.switch', 3.2, [-340, 780], {
-    rules: { values: ['entrada', 'ciclo', 'relatorio'].map(r => ({
+    rules: { values: ['entrada', 'ciclo', 'relatorio', 'pipeline'].map(r => ({
       conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'strict', version: 2 }, combinator: 'and',
         conditions: [{ id: uid('rota' + r), leftValue: '={{ $json.rota }}', rightValue: r, operator: { type: 'string', operation: 'equals' } }] },
       renameOutput: true, outputKey: r })) },
@@ -248,6 +249,62 @@ function build(cfg) {
   code('Resumo do dia', [320, y4], pequenos['Resumo do dia']);
   link('Qual rota?', 'Conta envios (relatório)', 2); chain('Conta envios (relatório)', 'Lê leads (relatório)', 'Resumo do dia');
   link('Resumo do dia', 'Me avisa');
+
+  /* ================= PIPELINE (API do remaking.vercel.app/pipeline) ================= */
+  // GET  {url}?action=list            → todos os leads da planilha
+  // POST {url} {action:'update', lead} → grava só os campos enviados (casa pelo ID; ID novo = linha nova)
+  // POST {url} {action:'delete', lead:{ID}} → apaga a linha
+  // Header x-api-key = PIPELINE_KEY. Sem chave configurada, a API fica fechada.
+  const y5 = 2200, PPATH = cfg.PIPELINE_PATH || 'remaking-pipeline-TROQUE-ESTE-PATH';
+  sticky('Nota · Pipeline', [-1000, y5 - 140], 3000, 110, '## 4 · PIPELINE, API do remaking.vercel.app/pipeline (lista, edita e apaga leads da planilha). Header x-api-key = PIPELINE_KEY.', 6);
+  const whOpts = { allowedOrigins: '*' };
+  node('Pipeline (lê)', 'n8n-nodes-base.webhook', 2, [-1000, y5], { httpMethod: 'GET', path: PPATH, responseMode: 'responseNode', options: whOpts }, { webhookId: uid('wh-pipe-get') });
+  node('Pipeline (grava)', 'n8n-nodes-base.webhook', 2, [-1000, y5 + 180], { httpMethod: 'POST', path: PPATH, responseMode: 'responseNode', options: whOpts }, { webhookId: uid('wh-pipe-post') });
+  node('Rota: pipeline', 'n8n-nodes-base.set', 3.4, [-780, y5 + 90], { mode: 'manual', includeOtherFields: true, options: {},
+    assignments: { assignments: [{ id: uid('rp1'), name: 'rota', value: 'pipeline', type: 'string' },
+      { id: uid('rp2'), name: 'acao', value: "={{ $json.query?.action || $json.body?.action || '' }}", type: 'string' },
+      { id: uid('rp3'), name: 'chaveOk', value: "={{ !!$json.headers?.['x-api-key'] }}", type: 'boolean' }] } });
+  link('Pipeline (lê)', 'Rota: pipeline'); link('Pipeline (grava)', 'Rota: pipeline'); link('Rota: pipeline', 'Config');
+  link('Qual rota?', 'Chave certa?', 3);
+  ifNode('Chave certa?', [-120, y5], `String(${C('PIPELINE_KEY')}).length >= 20 && $('Rota: pipeline').first().json.headers['x-api-key'] === ${C('PIPELINE_KEY')}`);
+  const resp = (name, pos, body, code = 200) => node(name, 'n8n-nodes-base.respondToWebhook', 1.1, pos, {
+    respondWith: 'json', responseBody: `={{ JSON.stringify(${body}) }}`, options: { responseCode: code } });
+  resp('Responde 401', [100, y5 + 180], "{ ok: false, erro: 'chave inválida' }", 401);
+  link('Chave certa?', 'Responde 401', 1);
+  node('Que ação?', 'n8n-nodes-base.switch', 3.2, [100, y5], {
+    rules: { values: ['list', 'update', 'delete'].map(a => ({
+      conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'strict', version: 2 }, combinator: 'and',
+        conditions: [{ id: uid('acao' + a), leftValue: "={{ $('Rota: pipeline').first().json.acao }}", rightValue: a, operator: { type: 'string', operation: 'equals' } }] },
+      renameOutput: true, outputKey: a })) },
+    options: { fallbackOutput: 'extra' } });
+  link('Chave certa?', 'Que ação?', 0);
+  // list
+  sheetsRead('Lê leads (pipeline)', [320, y5 - 120], null, { alwaysOutputData: true });
+  node('Responde lista', 'n8n-nodes-base.respondToWebhook', 1.1, [540, y5 - 120], {
+    respondWith: 'json', responseBody: "={{ JSON.stringify($input.all().map(i => i.json).filter(l => l.ID).map(({ row_number, ...l }) => l)) }}", options: {} });
+  link('Que ação?', 'Lê leads (pipeline)', 0); link('Lê leads (pipeline)', 'Responde lista');
+  // update (só os campos que vieram)
+  code('Campos do pipeline', [320, y5], `const COLS = ${JSON.stringify(COLS)};
+const l = $('Rota: pipeline').first().json.body?.lead || {};
+if (!l.ID) return [{ json: { semId: true } }];
+return [{ json: Object.fromEntries(Object.entries(l).filter(([k, v]) => COLS.includes(k) && v !== undefined && v !== null).map(([k, v]) => [k, String(v)])) }];
+`);
+  ifNode('Tem ID?', [540, y5], '!$json.semId');
+  sheetsWrite('Grava lead (pipeline)', [760, y5], 'appendOrUpdate', 'ID');
+  resp('Responde ok', [980, y5], '{ ok: true }');
+  resp('Responde sem ID', [760, y5 + 160], "{ ok: false, erro: 'lead sem ID' }", 400);
+  link('Que ação?', 'Campos do pipeline', 1); chain('Campos do pipeline', 'Tem ID?', 'Grava lead (pipeline)', 'Responde ok'); link('Tem ID?', 'Responde sem ID', 1);
+  // delete
+  sheetsRead('Acha linha (pipeline)', [320, y5 + 340], "={{ $('Rota: pipeline').first().json.body?.lead?.ID || '__sem_id__' }}", { alwaysOutputData: true }, 'ID');
+  ifNode('Achou a linha?', [540, y5 + 340], "Number($json.row_number) >= 2 && $json.ID === $('Rota: pipeline').first().json.body?.lead?.ID");
+  node('Apaga linha (pipeline)', 'n8n-nodes-base.googleSheets', 4.7, [760, y5 + 340], {
+    authentication: 'oAuth2', resource: 'sheet', operation: 'delete', documentId: sheetDoc, sheetName: sheetTab,
+    toDelete: 'rows', startIndex: '={{ $json.row_number }}', numberToDelete: 1 }, { credentials: CRED.sheets });
+  resp('Responde apagado', [980, y5 + 340], '{ ok: true }');
+  link('Que ação?', 'Acha linha (pipeline)', 2); chain('Acha linha (pipeline)', 'Achou a linha?', 'Apaga linha (pipeline)', 'Responde apagado');
+  link('Achou a linha?', 'Responde apagado', 1);
+  resp('Responde ação?', [320, y5 + 520], "{ ok: false, erro: 'action deve ser list, update ou delete' }", 400);
+  link('Que ação?', 'Responde ação?', 3);
 
   return {
     name: 'Remaking · SDR (WhatsApp)',

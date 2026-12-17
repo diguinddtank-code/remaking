@@ -60,7 +60,7 @@ export default function App() {
     const l = leads.find(x => x.ID === id); if (!l) return;
     const moved = { ...l, ETAPA: stage, Valor: stage === 'ganho' && !l.Valor ? String(PRICE) : l.Valor };
     setLeads(ls => [moved, ...ls.filter(x => x.ID !== id)]); // vai pro topo da coluna
-    push(moved);
+    push({ ID: id, ETAPA: moved.ETAPA, ...(moved.Valor !== l.Valor ? { Valor: moved.Valor } : {}) }); // só o que mudou: não sobrescreve o que o SDR gravou
     notify(`${moved.Empresa || 'Lead'} → ${STAGES.find(s => s.id === stage)!.name}`);
   };
 
@@ -73,7 +73,9 @@ export default function App() {
       const rest = ls.filter(l => l.ID !== lead.ID);
       return stageOf(prev) !== stageOf(lead) ? [lead, ...rest] : ls.map(l => (l.ID === lead.ID ? lead : l));
     });
-    push(lead);
+    // só os campos alterados (o SDR também grava na planilha: mandar o lead inteiro desfaria o que ele mudou)
+    const diff = prev ? Object.fromEntries(Object.entries(lead).filter(([k, v]) => v !== (prev as Record<string, string>)[k])) : lead;
+    if (Object.keys(diff).length) push({ ...diff, ID: lead.ID });
     notify(prev ? 'Lead salvo' : 'Lead criado');
   };
 
