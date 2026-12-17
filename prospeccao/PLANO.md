@@ -73,14 +73,14 @@ Copy em inglês/espanhol: [copy/abordagem-en.md](copy/abordagem-en.md) · portug
 
 ## Fase 4 — SDR no n8n
 
-Arquitetura completa em [n8n/README.md](n8n/README.md). São 4 workflows:
+✅ **Montado (17/12)** num workflow só — `Remaking · SDR (WhatsApp + Email)`, SDR "Luna". Detalhes e passo a passo pra ligar em [n8n/README.md](n8n/README.md).
 
-1. **Disparo** — Seg–Sex, 10h–17h (horário do lead), pega leads `qualificado`, gera abertura personalizada, envia, marca `abordado`, espera 3–8 min aleatório.
-2. **Agente SDR** — webhook da Evolution, responde com IA, qualifica, oferece a prévia grátis, move etapa, me avisa quando esquentar.
-3. **Follow-up** — D+2 e D+5 sem resposta; depois disso → `perdido`.
-4. **Relatório** — todo dia 18h me manda no WhatsApp: enviados, respostas, quentes, fechados.
+1. **Disparo + follow-up** — a cada 10 min, 1 WhatsApp por vez, 10h–17h no fuso do lead, Score ≥ 70, D+2 e D+5, depois `perdido`.
+2. **Agente (Luna)** — webhook `remakingt`, responde com IA em EN/ES/PT, oferece a prévia grátis, coleta logo/fotos/serviços, move etapa, me avisa quando esquentar.
+3. **Email** — mesmo ciclo pra quem não tem WhatsApp. Desligado até criar a credencial de email da Remaking.
+4. **Relatório** — seg–sex 17h NY no meu WhatsApp.
 
-Config igual à reativação da CB: `TEST_MODE`, `TEST_NUMBER`, `DAILY_LIMIT`. Começar tudo em modo teste.
+Leads na planilha **REMAKING — LEADS** (2.220). Começa em `TEST_MODE` (tudo vai pro meu número).
 
 **Pronto quando:** fluxo completo testado no meu número em modo teste.
 

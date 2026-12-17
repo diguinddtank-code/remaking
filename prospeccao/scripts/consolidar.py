@@ -51,7 +51,7 @@ MOUNTAIN = {"AZ", "CO", "ID", "MT", "NM", "UT", "WY"}
 PACIFIC = {"CA", "NV", "OR", "WA"}
 
 NOT_TARGET = re.compile(r"public works|department|city of|county of|township|\bsupply\b|hardware|store|vintage|"
-                        r"rental|wholesale|distribut|school|church|university|museum", re.I)
+                        r"rental|wholesale|distribut|school|church|university|museum|liquor|wine|spirits|\bbar\b|pub\b|restaurant|grill|pizza|cafe|salon|\bnails?\b|barber|boutique|pharmacy|bank\b", re.I)
 CHAINS = re.compile(r"floor ?& ?decor|home depot|lowe'?s|lumber liquidators|ll flooring|bath fitter|re-bath|"
                     r"kitchen tune-up|mr\.? handyman|servpro|paul davis|empire today|sears", re.I)
 NO_REAL_SITE = re.compile(r"facebook\.com|instagram\.com|linktr\.ee|business\.site|sites\.google|yelp\.com|"

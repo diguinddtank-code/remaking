@@ -29,3 +29,4 @@ prospeccao/data/
 .env
 prospeccao/.env
 .claude/
+prospeccao/n8n/config.local.json
