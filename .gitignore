@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Prospeccao: listas reais de leads NUNCA vao pro GitHub (repo publico)
+prospeccao/data/
+*.xlsx
