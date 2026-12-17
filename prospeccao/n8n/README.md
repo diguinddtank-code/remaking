@@ -1,6 +1,6 @@
 # SDR no n8n — "Luna" (1 workflow só)
 
-**Workflow:** `Remaking · SDR (WhatsApp + Email)` — já criado no n8n, **desligado**, em modo teste.
+**Workflow:** `Remaking · SDR (WhatsApp)` — já criado no n8n, **desligado**, em modo teste.
 Mesmo padrão da Covered Bridge/BISA: n8n self-hosted + Evolution API + Google Sheets + Redis + GPT-4.1 mini.
 
 ## Arquivos
@@ -11,7 +11,7 @@ Mesmo padrão da Covered Bridge/BISA: n8n self-hosted + Evolution API + Google S
 | `sobe.cjs` | Rebuild + sobe por cima do workflow no n8n, mantendo a credencial que você escolheu. `node prospeccao/n8n/sobe.cjs` |
 | `remaking-sdr.json` | Versão pública pra colar no n8n (sem telefone/ID de planilha — preencha o nó **Config**) |
 | `src/luna-prompt.txt` | Prompt da Luna (persona, oferta, objeções, etiquetas de etapa) |
-| `src/seleciona.js` | Quem recebe mensagem agora + textos de abertura/follow-up/email (EN/ES/PT) |
+| `src/seleciona.js` | Quem recebe mensagem agora + textos de abertura/follow-up (EN/ES/PT) |
 | `src/prepara.js` · `src/pos-ia.js` | Contexto do lead pra IA · lê as etiquetas e atualiza a planilha |
 | `config.local.json` | **gitignored** — seu número, ID da planilha, ID do workflow, credenciais |
 
@@ -36,10 +36,9 @@ atualiza a planilha (etapa só avança) → me avisa no WhatsApp quando vira **i
 no máximo **1 WhatsApp por rodada**, seg–sex 10h–17h **no fuso de cada lead**, Score ≥ 70, limite 25/dia:
 follow-up vencido primeiro (D+2, depois D+5), senão abertura pro melhor Score →
 espera aleatória (até 4 min) → envia → +1 no contador → grava a mensagem na memória da Luna → planilha (`abordado`/`followup`, Tentativas, ProximoFollowUp).
-3 mensagens sem resposta = `perdido`. Número **sem WhatsApp** → `WhatsApp=NAO`, `Canal=email` (vai pra fila de email). 3 erros seguidos = pausa 6h e me avisa.
+3 mensagens sem resposta = `perdido`. Número **sem WhatsApp** → `WhatsApp=NAO` e o lead é pulado. 3 erros seguidos = pausa 6h e me avisa.
 
-**Email** (mesmo ciclo, 1 por rodada): **desligado** — não existe credencial de email da Remaking no n8n.
-Pra ligar: criar credencial Gmail (ex.: contato@remakingagency.com), selecionar nos nós "Envia email" e "Marca email enviado", ativar os 5 nós de email e `EMAIL_ON=true`.
+**Só WhatsApp** (decisão 17/12): sem canal de email.
 
 **3 · Relatório** — seg–sex 17h NY no meu WhatsApp: enviados, conversas, funil e lista de quentes.
 

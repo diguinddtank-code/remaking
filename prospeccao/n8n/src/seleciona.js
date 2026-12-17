@@ -1,6 +1,6 @@
-// Remaking SDR → nó "Seleciona". Roda a cada 10 min. Escolhe NO MÁXIMO 1 WhatsApp (e 1 email, se ligado)
+// Remaking SDR → nó "Seleciona". Roda a cada 10 min. Escolhe NO MÁXIMO 1 WhatsApp
 // por rodada, sempre no horário comercial do fuso do lead, e monta a mensagem a partir dos modelos.
-// Saída: itens com { acao: 'whatsapp' | 'email' | 'encerrar', ... }. Nada pra fazer → [].
+// Saída: itens com { acao: 'whatsapp' | 'encerrar', ... }. Nada pra fazer → [].
 const cfg = $('Config').first().json;
 const pausaGeral = !!$('Lê pausa geral').first().json.pausa;
 const enviados = Number($('Conta envios').first().json.enviados || 0);
@@ -78,10 +78,6 @@ function texto(r, tipo) {
     pt: `Última mensagem pra não incomodar: se um dia quiser um site novo pra ${company}, é só responder aqui. Sucesso!`,
   }[lang];
 }
-function assunto(r) {
-  const company = String(r.Empresa || '').replace(/\s*,?\s*(llc|inc|corp|co)\.?$/i, '').trim();
-  return pick([`${company} — quick idea`, `free website preview for ${company}`, `question about ${company}'s website`]);
-}
 
 const proximo = (r, dias) => agoraNY.setZone(r.Fuso || 'America/New_York').plus({ days: dias }).toISODate();
 const saida = [];
@@ -94,7 +90,7 @@ if (!cfg.TEST_MODE) {
 }
 
 /* ---------------- 2) WhatsApp: follow-up vencido primeiro, depois lead novo ---------------- */
-const podeWa = r => ativo(r) && String(r.WhatsApp).toUpperCase() !== 'NAO' && r.Canal !== 'email' && noHorario(r);
+const podeWa = r => ativo(r) && String(r.WhatsApp).toUpperCase() !== 'NAO' && noHorario(r);
 const fu = rows.filter(r => podeWa(r) && ['abordado', 'followup'].includes(etapa(r)) && [1, 2].includes(num(r.Tentativas)) && vence(r))
   .sort((a, b) => num(b.Score) - num(a.Score))[0];
 const fila = rows.filter(r => podeWa(r) && ['base', 'qualificado'].includes(etapa(r)) && num(r.Score) >= Number(cfg.SCORE_MIN))
@@ -123,33 +119,8 @@ if (alvo) {
       ProximoFollowUp: proximo(alvo, tipo === 'abertura' ? 2 : tipo === 'fu1' ? 3 : 5),
       Canal: 'whatsapp',
     },
-    semWhatsApp: { Telefone: alvo.Telefone, WhatsApp: 'NAO', Canal: alvo.Email ? 'email' : '' },
+    semWhatsApp: { Telefone: alvo.Telefone, WhatsApp: 'NAO' },
   } });
 }
 
-/* ---------------- 3) Email (só com EMAIL_ON = true e credencial configurada) ---------------- */
-if (cfg.EMAIL_ON) {
-  const podeEmail = r => ativo(r) && r.Email && (String(r.WhatsApp).toUpperCase() === 'NAO' || r.Canal === 'email') && noHorario(r);
-  const efu = rows.filter(r => podeEmail(r) && ['abordado', 'followup'].includes(etapa(r)) && [1, 2].includes(num(r.Tentativas)) && vence(r))[0];
-  const enovo = !efu && rows.filter(r => podeEmail(r) && ['base', 'qualificado'].includes(etapa(r)) && num(r.Score) >= Number(cfg.SCORE_MIN))
-    .sort((a, b) => num(b.Score) - num(a.Score))[0];
-  const e = efu || enovo;
-  if (e) {
-    const tent = num(e.Tentativas);
-    const first = primeiroNome(e) || 'there';
-    const company = String(e.Empresa || '').replace(/\s*,?\s*(llc|inc|corp|co)\.?$/i, '').trim();
-    const corpo = !efu
-      ? `Hi ${first},\n\nI found ${company} on Google Maps${num(e.Reviews) >= 3 ? ` — ${num(e.Reviews)} reviews${num(e.Rating) ? ` at ${num(e.Rating)}★` : ''}, which is great` : ''}, but ${String(e.NotaSite) === '0' || !e.Site ? "there's no website for people to land on after they search" : 'your website could be turning a lot more of those searches into calls'}.\n\nWe build fast, mobile-first sites for ${NICHE.en[e.Nicho] || 'local service'} companies, set up to turn searches into calls and quote requests. One flat price, no monthly contract.\n\nWant me to put together a free preview of yours? If you like it, we talk. If not, no hard feelings.\n\n${cfg.SDR_NOME}\nRemaking Agency · remakingagency.com\n\nReply "no thanks" and I won't email again.`
-      : tent === 1
-        ? `Hi ${first}, bumping this up in case it got buried — happy to put together a free website preview for ${company}.\n\n${cfg.SDR_NOME} · Remaking Agency`
-        : `Hi ${first}, closing the loop so I don't clutter your inbox. If you ever want a new site for ${company}, just reply to this email.\n\n${cfg.SDR_NOME} · Remaking Agency`;
-    saida.push({ json: {
-      acao: 'email',
-      para: cfg.TEST_MODE ? cfg.TEST_EMAIL : e.Email,
-      assunto: (cfg.TEST_MODE ? '[TESTE] ' : '') + (efu ? `Re: ${company}` : assunto(e)),
-      texto: corpo,
-      linha: { Telefone: e.Telefone, ETAPA: efu ? 'followup' : 'abordado', Tentativas: String(tent + 1), UltimoContato: agoraNY.toFormat("yyyy-MM-dd'T'HH:mm"), ProximoFollowUp: proximo(e, !efu ? 3 : 4), Canal: 'email' },
-    } });
-  }
-}
 return saida;

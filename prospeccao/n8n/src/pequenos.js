@@ -26,7 +26,7 @@ return [{ json: { avisoTexto: [
 return [{ json: $input.first().json.linha }];
 
 //# Analisa erro
-// Envio falhou. Número sem WhatsApp (exists:false) não é erro: só marca e manda pro email.
+// Envio falhou. Número sem WhatsApp (exists:false) não é erro: só marca WhatsApp=NAO e pula o lead.
 const it = $('Envio escolhido').first().json;
 const e = $input.first().json.error;
 const txt = JSON.stringify(e || $input.first().json).toLowerCase();
@@ -52,6 +52,6 @@ return [{ json: { avisoTexto: [
   `📊 *Remaking SDR · ${hoje}*${cfg.TEST_MODE ? ' (MODO TESTE)' : ''}`,
   `Enviados hoje: ${enviados} · conversas hoje: ${respHoje}`,
   `Funil: base ${c.base || 0} · abordados ${(c.abordado || 0) + (c.followup || 0)} · responderam ${c.respondeu || 0} · quentes ${(c.interessado || 0) + (c.proposta || 0)} · ganhos ${c.ganho || 0} · perdidos ${c.perdido || 0}`,
-  `Sem WhatsApp (fila de email): ${semWa}`,
+  `Sem WhatsApp (pulados): ${semWa}`,
   quentes.length ? '🔥 Quentes:\n' + quentes.map(r => `• ${r.Empresa} — wa.me/${String(r.Telefone).replace(/\D/g, '')}`).join('\n') : '',
 ].filter(Boolean).join('\n') } }];

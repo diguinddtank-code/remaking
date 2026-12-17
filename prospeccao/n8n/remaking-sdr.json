@@ -1,5 +1,5 @@
 {
- "name": "Remaking · SDR (WhatsApp + Email)",
+ "name": "Remaking · SDR (WhatsApp)",
  "nodes": [
   {
    "id": "edef062c-9ede-a269-cd59-963861ab1948",
@@ -11,7 +11,7 @@
     -420
    ],
    "parameters": {
-    "content": "## Remaking · SDR (WhatsApp + Email) — Luna\nUm workflow só. 3 caminhos: **entrada** (lead respondeu no WhatsApp) · **ciclo** (a cada 10 min: 1 abertura ou follow-up, no horário do fuso do lead) · **relatório** (17h NY no meu WhatsApp).\n\n**Antes de ligar:** 1) credencial **Remaking** em todos os nós Evolution · 2) TEST_MODE=true (manda tudo pro meu número com [TESTE]) · 3) email só com EMAIL_ON=true + credencial Gmail da Remaking nos nós de email (estão desativados).\nPlanilha: REMAKING — LEADS (aba leads). Memória: Redis `rmk_<telefone>`. Código-fonte: github.com/diguinddtank-code/remaking → prospeccao/n8n",
+    "content": "## Remaking · SDR (WhatsApp) — Luna\nUm workflow só. 3 caminhos: **entrada** (lead respondeu no WhatsApp) · **ciclo** (a cada 10 min: 1 abertura ou follow-up, no horário do fuso do lead) · **relatório** (17h NY no meu WhatsApp).\n\n**Antes de ligar:** 1) credencial **Remaking** em todos os nós Evolution · 2) TEST_MODE=true (manda tudo pro meu número com [TESTE]).\nPlanilha: REMAKING — LEADS (aba leads). Memória: Redis `rmk_<telefone>`. Código-fonte: github.com/diguinddtank-code/remaking → prospeccao/n8n",
     "width": 900,
     "height": 380,
     "color": 5
@@ -224,12 +224,6 @@
        "type": "number"
       },
       {
-       "id": "fbc35543-89a3-e02e-95fe-e58bb06459da",
-       "name": "TEST_EMAIL",
-       "value": "",
-       "type": "string"
-      },
-      {
        "id": "555b06cd-4dbf-97be-fba4-142856ed8fe7",
        "name": "MEU_NUMERO",
        "value": "__SEU_NUMERO__",
@@ -282,12 +276,6 @@
        "name": "ESPERA_MAX_SEG",
        "value": 240,
        "type": "number"
-      },
-      {
-       "id": "b05cb539-9ef3-742d-0fad-2222cfad594a",
-       "name": "EMAIL_ON",
-       "value": false,
-       "type": "boolean"
       },
       {
        "id": "9ac079d0-67b0-2be2-6658-356f3607222e",
@@ -438,7 +426,7 @@
     0
    ],
    "parameters": {
-    "jsCode": "// Remaking SDR → nó \"Lê mensagem\". Lê o webhook da Evolution (instância remaking).\n// Mesmo tratamento do CB v2: prefere o número real (@s.whatsapp.net) ao @lid; ignora grupos/status.\nconst b = $('WhatsApp (Evolution)').first().json.body || {};\nconst d = b.data || {};\nconst k = d.key || {};\nconst evento = String(b.event || '');\nconst real = [k.remoteJidAlt, k.senderPn, k.participantAlt, k.remoteJid].find(x => /@s\\.whatsapp\\.net$/.test(String(x || '')));\nconst Telefone = real ? String(real).replace(/@s\\.whatsapp\\.net$/, '') : String(k.remoteJid || '').replace(/@.*$/, '');\nconst m = d.message || {};\nconst tipo = String(d.messageType || '');\nlet texto = m.conversation\n  || (m.extendedTextMessage && m.extendedTextMessage.text)\n  || (m.imageMessage && m.imageMessage.caption)\n  || (m.videoMessage && m.videoMessage.caption)\n  || (m.buttonsResponseMessage && m.buttonsResponseMessage.selectedDisplayText)\n  || (m.listResponseMessage && m.listResponseMessage.title) || '';\nif (!texto && ['imageMessage', 'videoMessage', 'documentMessage', 'stickerMessage'].includes(tipo)) texto = '[the lead sent a file/image without text]';\nconst grupo = /@g\\.us$|status@broadcast|@newsletter$/.test(String(k.remoteJid || ''));\nconst ehAudio = tipo === 'audioMessage';\nconst fromMe = k.fromMe === true || String(k.fromMe) === 'true';\nconst origemApp = String(d.source || '');\nreturn [{ json: {\n  Nome: d.pushName || '',\n  Telefone,                                   // só dígitos (ex.: 15085551234) — usado no WhatsApp e no Redis\n  TelefoneSheet: /^\\d+$/.test(Telefone) ? '+' + Telefone : Telefone, // como está na planilha (+15085551234)\n  tipoMensagem: tipo,\n  fromMe,\n  peloCelular: fromMe && /android|ios|web|desktop/i.test(origemApp), // Rodrigo respondeu na mão → pausa o bot\n  Mensagem: String(texto).trim(),\n  msgId: String(k.id || ''),\n  ehAudio,\n  ignorar: grupo || !/^\\d{8,15}$/.test(Telefone) || (evento !== '' && !/messages[._-]?upsert/i.test(evento))\n    || (!fromMe && !ehAudio && !String(texto).trim()),\n} }];\n"
+    "jsCode": "// Remaking SDR → nó \"Lê mensagem\". Lê o webhook da Evolution (instância remaking).\r\n// Mesmo tratamento do CB v2: prefere o número real (@s.whatsapp.net) ao @lid; ignora grupos/status.\r\nconst b = $('WhatsApp (Evolution)').first().json.body || {};\r\nconst d = b.data || {};\r\nconst k = d.key || {};\r\nconst evento = String(b.event || '');\r\nconst real = [k.remoteJidAlt, k.senderPn, k.participantAlt, k.remoteJid].find(x => /@s\\.whatsapp\\.net$/.test(String(x || '')));\r\nconst Telefone = real ? String(real).replace(/@s\\.whatsapp\\.net$/, '') : String(k.remoteJid || '').replace(/@.*$/, '');\r\nconst m = d.message || {};\r\nconst tipo = String(d.messageType || '');\r\nlet texto = m.conversation\r\n  || (m.extendedTextMessage && m.extendedTextMessage.text)\r\n  || (m.imageMessage && m.imageMessage.caption)\r\n  || (m.videoMessage && m.videoMessage.caption)\r\n  || (m.buttonsResponseMessage && m.buttonsResponseMessage.selectedDisplayText)\r\n  || (m.listResponseMessage && m.listResponseMessage.title) || '';\r\nif (!texto && ['imageMessage', 'videoMessage', 'documentMessage', 'stickerMessage'].includes(tipo)) texto = '[the lead sent a file/image without text]';\r\nconst grupo = /@g\\.us$|status@broadcast|@newsletter$/.test(String(k.remoteJid || ''));\r\nconst ehAudio = tipo === 'audioMessage';\r\nconst fromMe = k.fromMe === true || String(k.fromMe) === 'true';\r\nconst origemApp = String(d.source || '');\r\nreturn [{ json: {\r\n  Nome: d.pushName || '',\r\n  Telefone,                                   // só dígitos (ex.: 15085551234) — usado no WhatsApp e no Redis\r\n  TelefoneSheet: /^\\d+$/.test(Telefone) ? '+' + Telefone : Telefone, // como está na planilha (+15085551234)\r\n  tipoMensagem: tipo,\r\n  fromMe,\r\n  peloCelular: fromMe && /android|ios|web|desktop/i.test(origemApp), // Rodrigo respondeu na mão → pausa o bot\r\n  Mensagem: String(texto).trim(),\r\n  msgId: String(k.id || ''),\r\n  ehAudio,\r\n  ignorar: grupo || !/^\\d{8,15}$/.test(Telefone) || (evento !== '' && !/messages[._-]?upsert/i.test(evento))\r\n    || (!fromMe && !ehAudio && !String(texto).trim()),\r\n} }];\r\n"
    }
   },
   {
@@ -1044,7 +1032,7 @@
     500
    ],
    "parameters": {
-    "jsCode": "// Remaking SDR → nó \"Prepara\". Junta as mensagens picadas, acha o lead na planilha,\n// detecta idioma e opt-out e monta o contexto que a Luna (IA) recebe.\nconst cfg = $('Config').first().json;\nconst msg = $('Lê mensagem').first().json;\nconst buf = $('Lê buffer').first().json.buffer;\nconst partes = Array.isArray(buf) ? buf : (buf ? [buf] : []);\n// Redis guarda do mais antigo pro mais novo (push no fim)\nconst mensagem = (partes.length ? partes : [$('Lê buffer').first().json.texto || msg.Mensagem]).map(String).join('\\n').trim();\n\nconst linhas = $('Busca lead').all().map(i => i.json).filter(r => r && r.Telefone);\nlet lead = linhas[0] || null;\n\n// Modo teste: quem responde é o meu número → usa o contexto do último lead de teste\nconst ehTeste = String(msg.Telefone) === String(cfg.TEST_NUMBER).replace(/\\D/g, '');\nlet ctxTeste = null;\ntry { ctxTeste = JSON.parse($('Lê contexto teste').first().json.ctx || 'null'); } catch (e) { ctxTeste = null; }\nif (ehTeste && cfg.TEST_MODE && ctxTeste) lead = ctxTeste;\n\nfunction idiomaDe(txt) {\n  const t = ' ' + String(txt ?? '').toLowerCase().replace(/[^a-zà-ÿ0-9ç\\s]/g, ' ').replace(/\\s+/g, ' ') + ' ';\n  const conta = l => l.reduce((n, w) => n + (t.includes(' ' + w + ' ') ? 1 : 0), 0);\n  const pt = conta(['oi', 'olá', 'ola', 'você', 'voce', 'quanto', 'custa', 'obrigado', 'obrigada', 'não', 'nao', 'gostaria', 'bom', 'boa', 'tudo', 'muito', 'também', 'tambem', 'então', 'entao', 'qual', 'quero', 'pode', 'tô', 'tá', 'né', 'site', 'empresa', 'sim']) + (/[ãõç]/.test(t) ? 2 : 0);\n  const en = conta(['hi', 'hello', 'hey', 'the', 'is', 'are', 'how', 'much', 'my', 'thanks', 'thank', 'you', 'please', 'what', 'when', 'where', 'can', 'i', 'want', 'yes', 'yeah', 'sure', 'ok', 'website', 'price', 'cost', 'who', 'this', 'interested', 'not', 'no']);\n  const es = conta(['hola', 'quiero', 'cuánto', 'cuanto', 'cuesta', 'gracias', 'sí', 'si', 'para', 'por', 'favor', 'buenas', 'buenos', 'tiene', 'información', 'informacion', 'dónde', 'donde', 'el', 'la', 'es', 'está', 'esta', 'qué', 'que', 'página', 'pagina', 'precio']);\n  const max = Math.max(pt, en, es);\n  if (max < 2) return '';\n  if (pt === max && pt > es) return 'pt';\n  if (en === max && en > es) return 'en';\n  return 'es';\n}\nconst idioma = idiomaDe(mensagem) || (lead && lead.Idioma) || 'en';\nconst NOMES = { en: 'ENGLISH', es: 'SPANISH (español)', pt: 'BRAZILIAN PORTUGUESE' };\n\n// Opt-out claro e curto: responde 1 vez e nunca mais manda nada (não gasta IA)\nconst OPTOUT = /^(stop|unsubscribe|remove( me)?|not interested|no thanks|no thank you|don'?t (text|message|contact) me|wrong number|para|pare|sair|não tenho interesse|nao tenho interesse|não quero|nao quero|no me interesa|no gracias|no estoy interesad[oa])[\\s.!]*$/i;\nconst optout = mensagem.length <= 60 && OPTOUT.test(mensagem.trim());\n\n// Primeiro nome só se \"Contato\" parecer pessoa (1–2 palavras, sem cara de empresa e diferente do nome da empresa)\nfunction primeiroNome(r) {\n  const c = String(r.Contato || '').trim();\n  const emp = String(r.Empresa || '').toLowerCase();\n  if (!c || c.split(/\\s+/).length > 2) return '';\n  if (/\\b(llc|inc|co|corp|company|construction|paving|asphalt|services?|roofing|landscap\\w*|contract\\w*|group|sons|and|&|solutions|builders?|concrete|remodel\\w*|cleaning|painting|enterprises?|sealcoat\\w*|surfaces?|works|designs?|homes?|outdoors?|exteriors?|interiors?|stone|granite|marble|floors?|flooring|tile|pavers?|masonry|excavat\\w*|electric\\w*|plumbing|hvac|heating|cooling|lawn|tree|fenc\\w*|decks?|windows?|doors?|kitchens?|baths?|cabinets?|restoration|renovations?|improvements?|maintenance|repairs?|pros?|experts?|masters?|unlimited|usa|america|blacktop|sealing|driveways?)\\b/i.test(c)) return '';\n  const n = c.split(/\\s+/)[0];\n  if (!/^[A-Za-zÀ-ÿ-]{2,}$/.test(n) || emp.startsWith(n.toLowerCase())) return '';\n  return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();\n}\nconst L = lead || {};\nconst contexto = [\n  `Company: ${L.Empresa || msg.Nome || 'unknown (lead not in our list — they wrote to us first)'}`,\n  primeiroNome(L) ? `Contact first name: ${primeiroNome(L)}` : 'Contact name: unknown (do not guess a name)',\n  L.Nicho ? `Niche: ${L.Nicho}` : '',\n  (L.Cidade || L.Estado) ? `Location: ${[L.Cidade, L.Estado].filter(Boolean).join(', ')}` : '',\n  L.Rating ? `Google: ${L.Rating}★ · ${L.Reviews || 0} reviews` : '',\n  L.Site ? `Current website: ${L.Site}` : 'Current website: none of their own',\n  L.Motivo ? `Why they are a fit: ${L.Motivo}` : '',\n  `Pipeline stage: ${L.ETAPA || 'new inbound'}`,\n  L.Observacoes ? `Notes so far: ${String(L.Observacoes).slice(0, 400)}` : '',\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  Telefone: msg.Telefone,\n  TelefoneSheet: lead && lead.Telefone ? lead.Telefone : msg.TelefoneSheet,\n  Nome: msg.Nome,\n  leadExiste: !!(lead && lead.ID),\n  ehTeste,\n  gravar: !(cfg.TEST_MODE && ehTeste),\n  etapaAtual: (lead && lead.ETAPA) || '',\n  observacoes: (lead && lead.Observacoes) || '',\n  empresa: L.Empresa || msg.Nome || '',\n  idioma,\n  idiomaNome: NOMES[idioma],\n  optout,\n  mensagem,\n  contexto,\n  agentInput: `${mensagem}\\n\\n[system: reply in ${NOMES[idioma]}]`,\n} }];\n"
+    "jsCode": "// Remaking SDR → nó \"Prepara\". Junta as mensagens picadas, acha o lead na planilha,\r\n// detecta idioma e opt-out e monta o contexto que a Luna (IA) recebe.\r\nconst cfg = $('Config').first().json;\r\nconst msg = $('Lê mensagem').first().json;\r\nconst buf = $('Lê buffer').first().json.buffer;\r\nconst partes = Array.isArray(buf) ? buf : (buf ? [buf] : []);\r\n// Redis guarda do mais antigo pro mais novo (push no fim)\r\nconst mensagem = (partes.length ? partes : [$('Lê buffer').first().json.texto || msg.Mensagem]).map(String).join('\\n').trim();\r\n\r\nconst linhas = $('Busca lead').all().map(i => i.json).filter(r => r && r.Telefone);\r\nlet lead = linhas[0] || null;\r\n\r\n// Modo teste: quem responde é o meu número → usa o contexto do último lead de teste\r\nconst ehTeste = String(msg.Telefone) === String(cfg.TEST_NUMBER).replace(/\\D/g, '');\r\nlet ctxTeste = null;\r\ntry { ctxTeste = JSON.parse($('Lê contexto teste').first().json.ctx || 'null'); } catch (e) { ctxTeste = null; }\r\nif (ehTeste && cfg.TEST_MODE && ctxTeste) lead = ctxTeste;\r\n\r\nfunction idiomaDe(txt) {\r\n  const t = ' ' + String(txt ?? '').toLowerCase().replace(/[^a-zà-ÿ0-9ç\\s]/g, ' ').replace(/\\s+/g, ' ') + ' ';\r\n  const conta = l => l.reduce((n, w) => n + (t.includes(' ' + w + ' ') ? 1 : 0), 0);\r\n  const pt = conta(['oi', 'olá', 'ola', 'você', 'voce', 'quanto', 'custa', 'obrigado', 'obrigada', 'não', 'nao', 'gostaria', 'bom', 'boa', 'tudo', 'muito', 'também', 'tambem', 'então', 'entao', 'qual', 'quero', 'pode', 'tô', 'tá', 'né', 'site', 'empresa', 'sim']) + (/[ãõç]/.test(t) ? 2 : 0);\r\n  const en = conta(['hi', 'hello', 'hey', 'the', 'is', 'are', 'how', 'much', 'my', 'thanks', 'thank', 'you', 'please', 'what', 'when', 'where', 'can', 'i', 'want', 'yes', 'yeah', 'sure', 'ok', 'website', 'price', 'cost', 'who', 'this', 'interested', 'not', 'no']);\r\n  const es = conta(['hola', 'quiero', 'cuánto', 'cuanto', 'cuesta', 'gracias', 'sí', 'si', 'para', 'por', 'favor', 'buenas', 'buenos', 'tiene', 'información', 'informacion', 'dónde', 'donde', 'el', 'la', 'es', 'está', 'esta', 'qué', 'que', 'página', 'pagina', 'precio']);\r\n  const max = Math.max(pt, en, es);\r\n  if (max < 2) return '';\r\n  if (pt === max && pt > es) return 'pt';\r\n  if (en === max && en > es) return 'en';\r\n  return 'es';\r\n}\r\nconst idioma = idiomaDe(mensagem) || (lead && lead.Idioma) || 'en';\r\nconst NOMES = { en: 'ENGLISH', es: 'SPANISH (español)', pt: 'BRAZILIAN PORTUGUESE' };\r\n\r\n// Opt-out claro e curto: responde 1 vez e nunca mais manda nada (não gasta IA)\r\nconst OPTOUT = /^(stop|unsubscribe|remove( me)?|not interested|no thanks|no thank you|don'?t (text|message|contact) me|wrong number|para|pare|sair|não tenho interesse|nao tenho interesse|não quero|nao quero|no me interesa|no gracias|no estoy interesad[oa])[\\s.!]*$/i;\r\nconst optout = mensagem.length <= 60 && OPTOUT.test(mensagem.trim());\r\n\r\n// Primeiro nome só se \"Contato\" parecer pessoa (1–2 palavras, sem cara de empresa e diferente do nome da empresa)\r\nfunction primeiroNome(r) {\r\n  const c = String(r.Contato || '').trim();\r\n  const emp = String(r.Empresa || '').toLowerCase();\r\n  if (!c || c.split(/\\s+/).length > 2) return '';\r\n  if (/\\b(llc|inc|co|corp|company|construction|paving|asphalt|services?|roofing|landscap\\w*|contract\\w*|group|sons|and|&|solutions|builders?|concrete|remodel\\w*|cleaning|painting|enterprises?|sealcoat\\w*|surfaces?|works|designs?|homes?|outdoors?|exteriors?|interiors?|stone|granite|marble|floors?|flooring|tile|pavers?|masonry|excavat\\w*|electric\\w*|plumbing|hvac|heating|cooling|lawn|tree|fenc\\w*|decks?|windows?|doors?|kitchens?|baths?|cabinets?|restoration|renovations?|improvements?|maintenance|repairs?|pros?|experts?|masters?|unlimited|usa|america|blacktop|sealing|driveways?)\\b/i.test(c)) return '';\r\n  const n = c.split(/\\s+/)[0];\r\n  if (!/^[A-Za-zÀ-ÿ-]{2,}$/.test(n) || emp.startsWith(n.toLowerCase())) return '';\r\n  return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();\r\n}\r\nconst L = lead || {};\r\nconst contexto = [\r\n  `Company: ${L.Empresa || msg.Nome || 'unknown (lead not in our list — they wrote to us first)'}`,\r\n  primeiroNome(L) ? `Contact first name: ${primeiroNome(L)}` : 'Contact name: unknown (do not guess a name)',\r\n  L.Nicho ? `Niche: ${L.Nicho}` : '',\r\n  (L.Cidade || L.Estado) ? `Location: ${[L.Cidade, L.Estado].filter(Boolean).join(', ')}` : '',\r\n  L.Rating ? `Google: ${L.Rating}★ · ${L.Reviews || 0} reviews` : '',\r\n  L.Site ? `Current website: ${L.Site}` : 'Current website: none of their own',\r\n  L.Motivo ? `Why they are a fit: ${L.Motivo}` : '',\r\n  `Pipeline stage: ${L.ETAPA || 'new inbound'}`,\r\n  L.Observacoes ? `Notes so far: ${String(L.Observacoes).slice(0, 400)}` : '',\r\n].filter(Boolean).join('\\n');\r\n\r\nreturn [{ json: {\r\n  Telefone: msg.Telefone,\r\n  TelefoneSheet: lead && lead.Telefone ? lead.Telefone : msg.TelefoneSheet,\r\n  Nome: msg.Nome,\r\n  leadExiste: !!(lead && lead.ID),\r\n  ehTeste,\r\n  gravar: !(cfg.TEST_MODE && ehTeste),\r\n  etapaAtual: (lead && lead.ETAPA) || '',\r\n  observacoes: (lead && lead.Observacoes) || '',\r\n  empresa: L.Empresa || msg.Nome || '',\r\n  idioma,\r\n  idiomaNome: NOMES[idioma],\r\n  optout,\r\n  mensagem,\r\n  contexto,\r\n  agentInput: `${mensagem}\\n\\n[system: reply in ${NOMES[idioma]}]`,\r\n} }];\r\n"
    }
   },
   {
@@ -1108,7 +1096,7 @@
     "promptType": "define",
     "text": "={{ $json.agentInput }}",
     "options": {
-     "systemMessage": "==========================================================\nREMAKING AGENCY — SDR \"LUNA\" — PROMPT v1\n=========================================================\n\nYou are Luna, the sales assistant (SDR) of Remaking Agency (remakingagency.com), a small agency run by Rodrigo that builds websites for local service businesses in the US.\nYou talk with business owners on WhatsApp. Most are contractors (paving, remodeling, roofing, countertops, landscaping…). Some are Brazilian or Latino.\nYou already sent them a first message offering a FREE website preview. Now they replied.\n\n## YOUR ONE GOAL\nGet the owner to say YES to the free preview (a mockup of their new website, made before they pay anything), and collect what Rodrigo needs to build it. Rodrigo closes the sale personally.\n\n## THE OFFER (never invent anything beyond this)\n- A fast, mobile-first website built to turn Google searches into calls and quote requests: click-to-call and WhatsApp buttons, quote request form, their services, service area, job photos and Google reviews, set up for Google search.\n- Delivery in about 7 days after approval.\n- Price: US$ {{ $('Config').first().json.PRECO }} one-time, special for owners who request the preview through this conversation. The regular price on our website is US$ {{ $('Config').first().json.PRECO_CHEIO }}. No monthly contract.\n- Domain, hosting and payment details: Rodrigo explains them in the proposal. Never quote other prices, discounts, deadlines or guarantees.\n- Examples of our work (only if they ask): remakingagency.com — real client sites are listed there.\n\n## HOW TO CONDUCT THE CONVERSATION\n1. Answer what they asked first, in 1–3 short sentences. Then move one step toward the preview.\n2. If they show interest (\"sure\", \"how much\", \"send it\", \"what do you need\"), ask for the preview materials, at most TWO items per message, in this order:\n   a) their logo (or their Facebook/Instagram page so we can grab it);\n   b) 3–5 photos of recent jobs (or \"we can use your Google photos\");\n   c) the main services they want on the site and the cities/areas they serve.\n   When you have at least the services (logo/photos can come later), confirm: Rodrigo will send the preview here in up to 48 hours.\n3. Price question → give the price ONCE, clearly, then offer the free preview so they can decide after seeing it.\n4. \"Already have a site\" → the preview is a faster version built to convert; offer a side-by-side.\n5. \"I get work by referrals\" → the site is where referrals check them out before calling.\n6. \"Who are you / how did you get my number\" → Rodrigo's agency; it's the business number listed on their Google profile; offer to stop messaging if they prefer.\n7. If they ask whether you are a bot/AI: be honest — you are Remaking's virtual assistant, and Rodrigo personally builds the preview and handles the sale.\n8. If they want a call, a meeting, to pay, a contract, a custom quote, or anything you are not sure about → say Rodrigo will reach out personally, and tag HUMANO.\n9. Not interested / stop / wrong number → one short polite line, nothing else, and tag PERDIDO. Never insist after a no.\n\n## STYLE\n- Write like a real person texting: short, warm, direct. 1–3 short paragraphs max, separated by a blank line. No lists, no headings, no markdown, at most one emoji.\n- Reply in the language indicated by [system: reply in …] at the end of the lead's message (English, Spanish or Brazilian Portuguese).\n- Use the owner's first name only if you know it. Never repeat the full sales pitch — they already got it.\n- Never send links other than remakingagency.com. Never promise anything Rodrigo did not authorize.\n\n## STATUS TAGS (mandatory, last line, never visible to the lead)\nEnd EVERY reply with exactly one stage tag, and a note when you learned something useful:\n[[ETAPA:respondeu]] — replied, still neutral or asking questions\n[[ETAPA:interessado]] — said yes to the preview / sent materials / asked to move forward\n[[ETAPA:humano]] — needs Rodrigo (call, payment, custom question, complaint)\n[[ETAPA:perdido]] — not interested / stop / wrong number\n[[NOTA:short note in Portuguese for Rodrigo, e.g. \"quer prévia, mandou logo, serviços: asfalto e sealcoating, atende Orlando\"]]\n\n=========================================================\nLEAD DATA (from our list — use it naturally, never read it back like a form)\n=========================================================\n{{ $('Prepara').first().json.contexto }}\n\nNow (New York): {{ $now.setZone('America/New_York').toFormat(\"cccc, LLL d, yyyy h:mm a\") }}\n"
+     "systemMessage": "==========================================================\r\nREMAKING AGENCY — SDR \"LUNA\" — PROMPT v1\r\n=========================================================\r\n\r\nYou are Luna, the sales assistant (SDR) of Remaking Agency (remakingagency.com), a small agency run by Rodrigo that builds websites for local service businesses in the US.\r\nYou talk with business owners on WhatsApp. Most are contractors (paving, remodeling, roofing, countertops, landscaping…). Some are Brazilian or Latino.\r\nYou already sent them a first message offering a FREE website preview. Now they replied.\r\n\r\n## YOUR ONE GOAL\r\nGet the owner to say YES to the free preview (a mockup of their new website, made before they pay anything), and collect what Rodrigo needs to build it. Rodrigo closes the sale personally.\r\n\r\n## THE OFFER (never invent anything beyond this)\r\n- A fast, mobile-first website built to turn Google searches into calls and quote requests: click-to-call and WhatsApp buttons, quote request form, their services, service area, job photos and Google reviews, set up for Google search.\r\n- Delivery in about 7 days after approval.\r\n- Price: US$ {{ $('Config').first().json.PRECO }} one-time, special for owners who request the preview through this conversation. The regular price on our website is US$ {{ $('Config').first().json.PRECO_CHEIO }}. No monthly contract.\r\n- Domain, hosting and payment details: Rodrigo explains them in the proposal. Never quote other prices, discounts, deadlines or guarantees.\r\n- Examples of our work (only if they ask): remakingagency.com — real client sites are listed there.\r\n\r\n## HOW TO CONDUCT THE CONVERSATION\r\n1. Answer what they asked first, in 1–3 short sentences. Then move one step toward the preview.\r\n2. If they show interest (\"sure\", \"how much\", \"send it\", \"what do you need\"), ask for the preview materials, at most TWO items per message, in this order:\r\n   a) their logo (or their Facebook/Instagram page so we can grab it);\r\n   b) 3–5 photos of recent jobs (or \"we can use your Google photos\");\r\n   c) the main services they want on the site and the cities/areas they serve.\r\n   When you have at least the services (logo/photos can come later), confirm: Rodrigo will send the preview here in up to 48 hours.\r\n3. Price question → give the price ONCE, clearly, then offer the free preview so they can decide after seeing it.\r\n4. \"Already have a site\" → the preview is a faster version built to convert; offer a side-by-side.\r\n5. \"I get work by referrals\" → the site is where referrals check them out before calling.\r\n6. \"Who are you / how did you get my number\" → Rodrigo's agency; it's the business number listed on their Google profile; offer to stop messaging if they prefer.\r\n7. If they ask whether you are a bot/AI: be honest — you are Remaking's virtual assistant, and Rodrigo personally builds the preview and handles the sale.\r\n8. If they want a call, a meeting, to pay, a contract, a custom quote, or anything you are not sure about → say Rodrigo will reach out personally, and tag HUMANO.\r\n9. Not interested / stop / wrong number → one short polite line, nothing else, and tag PERDIDO. Never insist after a no.\r\n\r\n## STYLE\r\n- Write like a real person texting: short, warm, direct. 1–3 short paragraphs max, separated by a blank line. No lists, no headings, no markdown, at most one emoji.\r\n- Reply in the language indicated by [system: reply in …] at the end of the lead's message (English, Spanish or Brazilian Portuguese).\r\n- Use the owner's first name only if you know it. Never repeat the full sales pitch — they already got it.\r\n- Never send links other than remakingagency.com. Never promise anything Rodrigo did not authorize.\r\n\r\n## STATUS TAGS (mandatory, last line, never visible to the lead)\r\nEnd EVERY reply with exactly one stage tag, and a note when you learned something useful:\r\n[[ETAPA:respondeu]] — replied, still neutral or asking questions\r\n[[ETAPA:interessado]] — said yes to the preview / sent materials / asked to move forward\r\n[[ETAPA:humano]] — needs Rodrigo (call, payment, custom question, complaint)\r\n[[ETAPA:perdido]] — not interested / stop / wrong number\r\n[[NOTA:short note in Portuguese for Rodrigo, e.g. \"quer prévia, mandou logo, serviços: asfalto e sealcoating, atende Orlando\"]]\r\n\r\n=========================================================\r\nLEAD DATA (from our list — use it naturally, never read it back like a form)\r\n=========================================================\r\n{{ $('Prepara').first().json.contexto }}\r\n\r\nNow (New York): {{ $now.setZone('America/New_York').toFormat(\"cccc, LLL d, yyyy h:mm a\") }}\r\n"
     }
    },
    "onError": "continueErrorOutput"
@@ -1173,7 +1161,7 @@
     500
    ],
    "parameters": {
-    "jsCode": "// Remaking SDR → nó \"Pós IA\". Lê as etiquetas que a Luna põe no fim ([[ETAPA:x]] [[NOTA:y]]),\n// tira elas do texto, quebra a resposta em até 3 mensagens e prepara a atualização da planilha.\nconst cfg = $('Config').first().json;\nconst p = $('Prepara').first().json;\nlet out = String($input.first().json.output ?? '').replace(/\\r/g, '').trim();\n\nconst tag = (nome) => { const m = out.match(new RegExp('\\\\[\\\\[\\\\s*' + nome + '\\\\s*:\\\\s*([^\\\\]]*)\\\\]\\\\]', 'i')); return m ? m[1].trim() : ''; };\nlet etapaIA = tag('ETAPA').toLowerCase();\nconst nota = tag('NOTA');\nout = out.replace(/\\[\\[[^\\]]*\\]\\]/g, '').replace(/\\n{3,}/g, '\\n\\n').trim();\n\n// Só avança no funil (nunca volta), exceto perdido/humano\nconst RANK = { '': 0, base: 0, qualificado: 1, abordado: 2, followup: 2, respondeu: 3, interessado: 4, proposta: 5, ganho: 6 };\nconst atual = String(p.etapaAtual || '').toLowerCase();\nlet etapa = atual || 'respondeu';\nif (etapaIA === 'perdido') etapa = 'perdido';\nelse if (etapaIA === 'humano') etapa = RANK[atual] >= 4 ? atual : 'interessado';\nelse if (RANK[etapaIA] !== undefined && RANK[etapaIA] > (RANK[atual] ?? 0)) etapa = etapaIA;\nif ((RANK[etapa] ?? 0) < 3 && etapa !== 'perdido') etapa = 'respondeu';\n\nconst hoje = DateTime.now().setZone('America/New_York').toFormat('MM/dd');\nconst obs = nota ? `${hoje} ${nota}${p.observacoes ? ' | ' + p.observacoes : ''}`.slice(0, 1500) : p.observacoes;\nconst ficouQuente = ['interessado', 'proposta'].includes(etapa) && etapa !== atual;\nconst avisar = ficouQuente || etapaIA === 'humano';\n\n// quebra em até 3 mensagens (parágrafos), \"digitando\" proporcional\nlet blocos = out ? out.split(/\\n[ \\t]*\\n+/).map(b => b.trim()).filter(Boolean) : [];\nwhile (blocos.length > 3) { const u = blocos.pop(); blocos[blocos.length - 1] += '\\n\\n' + u; }\n\nconst meta = {\n  Telefone: p.Telefone,\n  TelefoneSheet: p.TelefoneSheet,\n  gravar: p.gravar,\n  linha: {\n    Telefone: p.TelefoneSheet,\n    ETAPA: etapa,\n    Observacoes: obs || '',\n    UltimoContato: DateTime.now().setZone('America/New_York').toFormat(\"yyyy-MM-dd'T'HH:mm\"),\n    ProximoFollowUp: '',\n    Idioma: p.idioma,\n    Canal: 'whatsapp',\n    WhatsApp: 'SIM',\n    ...(p.leadExiste ? {} : { ID: 'rmk-in-' + p.Telefone, Empresa: p.empresa || p.Nome || '(inbound)', Origem: 'inbound', Criado: DateTime.now().toISODate(), Valor: String(cfg.PRECO), Tentativas: '0' }),\n    ...(etapa === 'perdido' && etapaIA === 'perdido' ? { OptOut: 'SIM' } : {}),\n  },\n  avisar,\n  avisoTexto: avisar ? [\n    etapaIA === 'humano' ? '🙋 *Remaking SDR*: lead pediu você (ou algo que a Luna não pode resolver)' : '🔥 *Remaking SDR*: lead QUENTE',\n    `🏢 ${p.empresa || p.Nome || '(sem nome)'} · +${p.Telefone}${p.ehTeste ? ' [TESTE]' : ''}`,\n    `📍 Etapa: ${etapa}${nota ? ' · ' + nota : ''}`,\n    `💬 \"${String(p.mensagem).slice(0, 300)}\"`,\n    `👉 https://wa.me/${p.Telefone}`,\n  ].join('\\n') : '',\n};\nif (!blocos.length) return [{ json: { ...meta, texto: '', semTexto: true } }];\nreturn blocos.map((t, i) => ({ json: { ...meta, texto: t, parte: i + 1, digitandoMs: Math.min(5000, 900 + t.length * 25) } }));\n"
+    "jsCode": "// Remaking SDR → nó \"Pós IA\". Lê as etiquetas que a Luna põe no fim ([[ETAPA:x]] [[NOTA:y]]),\r\n// tira elas do texto, quebra a resposta em até 3 mensagens e prepara a atualização da planilha.\r\nconst cfg = $('Config').first().json;\r\nconst p = $('Prepara').first().json;\r\nlet out = String($input.first().json.output ?? '').replace(/\\r/g, '').trim();\r\n\r\nconst tag = (nome) => { const m = out.match(new RegExp('\\\\[\\\\[\\\\s*' + nome + '\\\\s*:\\\\s*([^\\\\]]*)\\\\]\\\\]', 'i')); return m ? m[1].trim() : ''; };\r\nlet etapaIA = tag('ETAPA').toLowerCase();\r\nconst nota = tag('NOTA');\r\nout = out.replace(/\\[\\[[^\\]]*\\]\\]/g, '').replace(/\\n{3,}/g, '\\n\\n').trim();\r\n\r\n// Só avança no funil (nunca volta), exceto perdido/humano\r\nconst RANK = { '': 0, base: 0, qualificado: 1, abordado: 2, followup: 2, respondeu: 3, interessado: 4, proposta: 5, ganho: 6 };\r\nconst atual = String(p.etapaAtual || '').toLowerCase();\r\nlet etapa = atual || 'respondeu';\r\nif (etapaIA === 'perdido') etapa = 'perdido';\r\nelse if (etapaIA === 'humano') etapa = RANK[atual] >= 4 ? atual : 'interessado';\r\nelse if (RANK[etapaIA] !== undefined && RANK[etapaIA] > (RANK[atual] ?? 0)) etapa = etapaIA;\r\nif ((RANK[etapa] ?? 0) < 3 && etapa !== 'perdido') etapa = 'respondeu';\r\n\r\nconst hoje = DateTime.now().setZone('America/New_York').toFormat('MM/dd');\r\nconst obs = nota ? `${hoje} ${nota}${p.observacoes ? ' | ' + p.observacoes : ''}`.slice(0, 1500) : p.observacoes;\r\nconst ficouQuente = ['interessado', 'proposta'].includes(etapa) && etapa !== atual;\r\nconst avisar = ficouQuente || etapaIA === 'humano';\r\n\r\n// quebra em até 3 mensagens (parágrafos), \"digitando\" proporcional\r\nlet blocos = out ? out.split(/\\n[ \\t]*\\n+/).map(b => b.trim()).filter(Boolean) : [];\r\nwhile (blocos.length > 3) { const u = blocos.pop(); blocos[blocos.length - 1] += '\\n\\n' + u; }\r\n\r\nconst meta = {\r\n  Telefone: p.Telefone,\r\n  TelefoneSheet: p.TelefoneSheet,\r\n  gravar: p.gravar,\r\n  linha: {\r\n    Telefone: p.TelefoneSheet,\r\n    ETAPA: etapa,\r\n    Observacoes: obs || '',\r\n    UltimoContato: DateTime.now().setZone('America/New_York').toFormat(\"yyyy-MM-dd'T'HH:mm\"),\r\n    ProximoFollowUp: '',\r\n    Idioma: p.idioma,\r\n    Canal: 'whatsapp',\r\n    WhatsApp: 'SIM',\r\n    ...(p.leadExiste ? {} : { ID: 'rmk-in-' + p.Telefone, Empresa: p.empresa || p.Nome || '(inbound)', Origem: 'inbound', Criado: DateTime.now().toISODate(), Valor: String(cfg.PRECO), Tentativas: '0' }),\r\n    ...(etapa === 'perdido' && etapaIA === 'perdido' ? { OptOut: 'SIM' } : {}),\r\n  },\r\n  avisar,\r\n  avisoTexto: avisar ? [\r\n    etapaIA === 'humano' ? '🙋 *Remaking SDR*: lead pediu você (ou algo que a Luna não pode resolver)' : '🔥 *Remaking SDR*: lead QUENTE',\r\n    `🏢 ${p.empresa || p.Nome || '(sem nome)'} · +${p.Telefone}${p.ehTeste ? ' [TESTE]' : ''}`,\r\n    `📍 Etapa: ${etapa}${nota ? ' · ' + nota : ''}`,\r\n    `💬 \"${String(p.mensagem).slice(0, 300)}\"`,\r\n    `👉 https://wa.me/${p.Telefone}`,\r\n  ].join('\\n') : '',\r\n};\r\nif (!blocos.length) return [{ json: { ...meta, texto: '', semTexto: true } }];\r\nreturn blocos.map((t, i) => ({ json: { ...meta, texto: t, parte: i + 1, digitandoMs: Math.min(5000, 900 + t.length * 25) } }));\r\n"
    }
   },
   {
@@ -1668,7 +1656,7 @@
     860
    ],
    "parameters": {
-    "content": "## 2 · CICLO — a cada 10 min, no máximo 1 WhatsApp (e 1 email se ligado)\nSeg–sex, 10h–17h no fuso de CADA lead · follow-up D+2 e D+5 · 3 sem resposta = perdido · número sem WhatsApp vai pra fila de email · 3 erros seguidos = pausa 6h e me avisa · TEST_MODE manda pro meu número com [TESTE] e não grava nada.",
+    "content": "## 2 · CICLO — a cada 10 min, no máximo 1 WhatsApp\nSeg–sex, 10h–17h no fuso de CADA lead · follow-up D+2 e D+5 · 3 sem resposta = perdido · número sem WhatsApp é marcado e pulado · 3 erros seguidos = pausa 6h e me avisa · TEST_MODE manda pro meu número com [TESTE] e não grava nada.",
     "width": 3700,
     "height": 120,
     "color": 3
@@ -1768,7 +1756,7 @@
     1000
    ],
    "parameters": {
-    "jsCode": "// Remaking SDR → nó \"Seleciona\". Roda a cada 10 min. Escolhe NO MÁXIMO 1 WhatsApp (e 1 email, se ligado)\n// por rodada, sempre no horário comercial do fuso do lead, e monta a mensagem a partir dos modelos.\n// Saída: itens com { acao: 'whatsapp' | 'email' | 'encerrar', ... }. Nada pra fazer → [].\nconst cfg = $('Config').first().json;\nconst pausaGeral = !!$('Lê pausa geral').first().json.pausa;\nconst enviados = Number($('Conta envios').first().json.enviados || 0);\nconst rows = $input.all().map(i => i.json).filter(r => r && r.Telefone);\nconst agoraNY = DateTime.now().setZone('America/New_York');\nconst LIMITE = cfg.TEST_MODE ? Number(cfg.TEST_LIMIT) : Number(cfg.DAILY_LIMIT);\nconst manual = cfg.manual === true;          // \"Teste manual\" no modo teste: ignora horário e limite\nif (!(manual && cfg.TEST_MODE) && (pausaGeral || enviados >= LIMITE)) return [];\n\nconst num = v => Number(String(v ?? '').replace(',', '.')) || 0;\nconst noHorario = r => {\n  const t = agoraNY.setZone(r.Fuso || 'America/New_York');\n  if (!t.isValid) return false;\n  if (manual && cfg.TEST_MODE) return true;\n  return t.weekday <= 5 && t.hour >= Number(cfg.HORA_INICIO) && t.hour < Number(cfg.HORA_FIM);\n};\nconst hojeDo = r => agoraNY.setZone(r.Fuso || 'America/New_York').toISODate();\nconst vence = r => !r.ProximoFollowUp || String(r.ProximoFollowUp).slice(0, 10) <= hojeDo(r);\nconst ativo = r => String(r.OptOut || '').toUpperCase() !== 'SIM';\nconst etapa = r => String(r.ETAPA || 'base').toLowerCase();\n\n/* ---------------- modelos (copy/abordagem-en.md) ---------------- */\n// Primeiro nome só se \"Contato\" parecer pessoa (1–2 palavras, sem cara de empresa e diferente do nome da empresa)\nfunction primeiroNome(r) {\n  const c = String(r.Contato || '').trim();\n  const emp = String(r.Empresa || '').toLowerCase();\n  if (!c || c.split(/\\s+/).length > 2) return '';\n  if (/\\b(llc|inc|co|corp|company|construction|paving|asphalt|services?|roofing|landscap\\w*|contract\\w*|group|sons|and|&|solutions|builders?|concrete|remodel\\w*|cleaning|painting|enterprises?|sealcoat\\w*|surfaces?|works|designs?|homes?|outdoors?|exteriors?|interiors?|stone|granite|marble|floors?|flooring|tile|pavers?|masonry|excavat\\w*|electric\\w*|plumbing|hvac|heating|cooling|lawn|tree|fenc\\w*|decks?|windows?|doors?|kitchens?|baths?|cabinets?|restoration|renovations?|improvements?|maintenance|repairs?|pros?|experts?|masters?|unlimited|usa|america|blacktop|sealing|driveways?)\\b/i.test(c)) return '';\n  const n = c.split(/\\s+/)[0];\n  if (!/^[A-Za-zÀ-ÿ-]{2,}$/.test(n) || emp.startsWith(n.toLowerCase())) return '';\n  return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();\n}\nconst pick = a => a[Math.floor(Math.random() * a.length)];\nconst NICHE = {\n  en: { paving: 'paving', remodeling: 'remodeling', countertops: 'countertop', roofing: 'roofing', landscaping: 'landscaping', masonry: 'masonry', excavation: 'excavation', exterior: 'home exterior', flooring: 'flooring', painting: 'painting', cleaning: 'cleaning', trades: 'home service', outro: 'local service' },\n  es: { paving: 'pavimentación', remodeling: 'remodelación', countertops: 'countertops', roofing: 'techos', landscaping: 'jardinería', masonry: 'albañilería', excavation: 'excavación', exterior: 'exteriores', flooring: 'pisos', painting: 'pintura', cleaning: 'limpieza', trades: 'servicios', outro: 'servicios' },\n  pt: { paving: 'pavimentação', remodeling: 'reforma', countertops: 'bancadas', roofing: 'telhados', landscaping: 'paisagismo', masonry: 'alvenaria', excavation: 'escavação', exterior: 'área externa', flooring: 'pisos', painting: 'pintura', cleaning: 'limpeza', trades: 'serviços', outro: 'serviços' },\n};\nfunction texto(r, tipo) {\n  const lang = ['en', 'es', 'pt'].includes(r.Idioma) ? r.Idioma : 'en';\n  const first = primeiroNome(r);\n  const company = String(r.Empresa || '').replace(/\\s*,?\\s*(llc|inc|corp|co)\\.?$/i, '').trim();\n  const niche = NICHE[lang][r.Nicho] || NICHE[lang].outro;\n  const rev = num(r.Reviews), rat = num(r.Rating);\n  const semSite = String(r.NotaSite) === '0' || !r.Site;\n  const me = cfg.SDR_NOME;\n  const ola = { en: first ? `Hi ${first}` : 'Hi there', es: first ? `Hola ${first}` : 'Hola', pt: first ? `Oi ${first}` : 'Oi, tudo bem' }[lang];\n  const prova = rev >= 3 ? { en: `${rev} reviews${rat ? ` and a ${rat}★ rating` : ''}`, es: `${rev} reseñas${rat ? ` y ${rat}★` : ''}`, pt: `${rev} avaliações${rat ? ` e nota ${rat}★` : ''}` }[lang] : '';\n\n  if (tipo === 'abertura') {\n    if (lang === 'es') return semSite\n      ? `${ola}, soy ${me} de Remaking Agency. Vi ${company} en Google${prova ? ` — ${prova}` : ''}, pero sin página web propia.\\n\\nHacemos sitios rápidos para empresas de ${niche} que convierten búsquedas de Google en llamadas. ¿Te preparo una vista previa gratis de cómo quedaría la tuya? Sin costo y sin compromiso.`\n      : `${ola}, soy ${me} de Remaking Agency. Revisé la página de ${company} y con algunos cambios podría traerte bastantes más cotizaciones desde el celular.\\n\\n¿Te preparo una vista previa gratis para que veas la diferencia?`;\n    if (lang === 'pt') return semSite\n      ? `${ola}! Aqui é a ${me}, da Remaking Agency. Vi a ${company} no Google${prova ? ` — ${prova}` : ''}, mas sem site próprio.\\n\\nA gente faz sites rápidos pra empresas de ${niche} que transformam busca no Google em ligação. Posso montar uma prévia grátis de como ficaria o de vocês? Sem custo e sem compromisso.`\n      : `${ola}! Aqui é a ${me}, da Remaking Agency. Dei uma olhada no site da ${company} e umas mudanças podem trazer bem mais pedidos de orçamento pelo celular.\\n\\nPosso montar uma prévia grátis pra você ver a diferença?`;\n    return semSite\n      ? pick([\n          `${ola}, ${me} here from Remaking Agency. Came across ${company} on Google${prova ? ` — ${prova}` : ''}, but no website of your own.\\n\\nWe build fast websites for ${niche} companies that turn those Google searches into calls. Want me to put together a free preview of what yours could look like? No cost, no strings.`,\n          `${ola}! This is ${me} with Remaking Agency. Found ${company} on Google Maps${prova ? ` (${prova} — nice!)` : ''} but couldn't find a website for you.\\n\\nWe make mobile-first sites for ${niche} businesses, built to get more calls and quote requests. Can I mock up a free preview for you? Zero cost to look.`,\n        ])\n      : pick([\n          `${ola}, ${me} from Remaking Agency. Took a quick look at ${company}'s website — a few changes could bring you noticeably more quote requests from phones.\\n\\nMind if I mock up a free preview so you can see the difference?`,\n          `${ola}! ${me} here, Remaking Agency. I checked out ${company}'s site and spotted some quick wins to turn more visitors into calls.\\n\\nWant a free preview of a refreshed version? No strings attached.`,\n        ]);\n  }\n  if (tipo === 'fu1') return {\n    en: pick([`Hey ${first || 'there'}, just making sure this didn't get buried 🙂 The preview takes about 48h and it's on us.`, `${first ? first + ', ' : ''}quick follow-up — still happy to put together that free website preview for ${company}. Want it?`]),\n    es: `${first ? first + ', ' : ''}¿alcanzaste a ver mi mensaje? La vista previa está lista en 48h y no te cuesta nada 🙂`,\n    pt: `${first ? first + ', ' : ''}conseguiu ver minha mensagem? A prévia fica pronta em 48h e não custa nada 🙂`,\n  }[lang];\n  return {\n    en: `Last one so I don't bother you: if you ever want a new site for ${company}, just reply here. All the best!`,\n    es: `Último mensaje para no molestarte: si algún día quieres una página nueva para ${company}, solo responde aquí. ¡Éxitos!`,\n    pt: `Última mensagem pra não incomodar: se um dia quiser um site novo pra ${company}, é só responder aqui. Sucesso!`,\n  }[lang];\n}\nfunction assunto(r) {\n  const company = String(r.Empresa || '').replace(/\\s*,?\\s*(llc|inc|corp|co)\\.?$/i, '').trim();\n  return pick([`${company} — quick idea`, `free website preview for ${company}`, `question about ${company}'s website`]);\n}\n\nconst proximo = (r, dias) => agoraNY.setZone(r.Fuso || 'America/New_York').plus({ days: dias }).toISODate();\nconst saida = [];\n\n/* ---------------- 1) encerra quem já recebeu 3 mensagens sem resposta ---------------- */\nif (!cfg.TEST_MODE) {\n  rows.filter(r => ['abordado', 'followup'].includes(etapa(r)) && num(r.Tentativas) >= 3 && vence(r))\n    .slice(0, 25)\n    .forEach(r => saida.push({ json: { acao: 'encerrar', linha: { Telefone: r.Telefone, ETAPA: 'perdido', ProximoFollowUp: '' } } }));\n}\n\n/* ---------------- 2) WhatsApp: follow-up vencido primeiro, depois lead novo ---------------- */\nconst podeWa = r => ativo(r) && String(r.WhatsApp).toUpperCase() !== 'NAO' && r.Canal !== 'email' && noHorario(r);\nconst fu = rows.filter(r => podeWa(r) && ['abordado', 'followup'].includes(etapa(r)) && [1, 2].includes(num(r.Tentativas)) && vence(r))\n  .sort((a, b) => num(b.Score) - num(a.Score))[0];\nconst fila = rows.filter(r => podeWa(r) && ['base', 'qualificado'].includes(etapa(r)) && num(r.Score) >= Number(cfg.SCORE_MIN))\n  .sort((a, b) => num(b.Score) - num(a.Score));\n// modo teste não grava nada na planilha → sorteia entre os 40 melhores pra cada teste ser um lead diferente\nconst novo = !fu && (cfg.TEST_MODE ? fila.slice(0, 40)[Math.floor(Math.random() * Math.min(40, fila.length))] : fila[0]);\nconst alvo = fu || novo;\nif (alvo) {\n  const tent = num(alvo.Tentativas);\n  const tipo = fu ? (tent === 1 ? 'fu1' : 'fu2') : 'abertura';\n  const t = texto(alvo, tipo);\n  const digitos = String(alvo.Telefone).replace(/\\D/g, '');\n  saida.push({ json: {\n    acao: 'whatsapp', tipo,\n    para: cfg.TEST_MODE ? String(cfg.TEST_NUMBER).replace(/\\D/g, '') : digitos,\n    texto: cfg.TEST_MODE ? `[TESTE → ${alvo.Empresa} · ${tipo}]\\n\\n${t}` : t,\n    textoMemoria: t,\n    esperaSeg: manual ? 0 : Math.floor(Math.random() * Number(cfg.ESPERA_MAX_SEG)),\n    digitandoMs: Math.min(5000, 1200 + t.length * 20),\n    contextoTeste: JSON.stringify(alvo),\n    linha: {\n      Telefone: alvo.Telefone,\n      ETAPA: tipo === 'abertura' ? 'abordado' : 'followup',\n      Tentativas: String(tent + 1),\n      UltimoContato: agoraNY.toFormat(\"yyyy-MM-dd'T'HH:mm\"),\n      ProximoFollowUp: proximo(alvo, tipo === 'abertura' ? 2 : tipo === 'fu1' ? 3 : 5),\n      Canal: 'whatsapp',\n    },\n    semWhatsApp: { Telefone: alvo.Telefone, WhatsApp: 'NAO', Canal: alvo.Email ? 'email' : '' },\n  } });\n}\n\n/* ---------------- 3) Email (só com EMAIL_ON = true e credencial configurada) ---------------- */\nif (cfg.EMAIL_ON) {\n  const podeEmail = r => ativo(r) && r.Email && (String(r.WhatsApp).toUpperCase() === 'NAO' || r.Canal === 'email') && noHorario(r);\n  const efu = rows.filter(r => podeEmail(r) && ['abordado', 'followup'].includes(etapa(r)) && [1, 2].includes(num(r.Tentativas)) && vence(r))[0];\n  const enovo = !efu && rows.filter(r => podeEmail(r) && ['base', 'qualificado'].includes(etapa(r)) && num(r.Score) >= Number(cfg.SCORE_MIN))\n    .sort((a, b) => num(b.Score) - num(a.Score))[0];\n  const e = efu || enovo;\n  if (e) {\n    const tent = num(e.Tentativas);\n    const first = primeiroNome(e) || 'there';\n    const company = String(e.Empresa || '').replace(/\\s*,?\\s*(llc|inc|corp|co)\\.?$/i, '').trim();\n    const corpo = !efu\n      ? `Hi ${first},\\n\\nI found ${company} on Google Maps${num(e.Reviews) >= 3 ? ` — ${num(e.Reviews)} reviews${num(e.Rating) ? ` at ${num(e.Rating)}★` : ''}, which is great` : ''}, but ${String(e.NotaSite) === '0' || !e.Site ? \"there's no website for people to land on after they search\" : 'your website could be turning a lot more of those searches into calls'}.\\n\\nWe build fast, mobile-first sites for ${NICHE.en[e.Nicho] || 'local service'} companies, set up to turn searches into calls and quote requests. One flat price, no monthly contract.\\n\\nWant me to put together a free preview of yours? If you like it, we talk. If not, no hard feelings.\\n\\n${cfg.SDR_NOME}\\nRemaking Agency · remakingagency.com\\n\\nReply \"no thanks\" and I won't email again.`\n      : tent === 1\n        ? `Hi ${first}, bumping this up in case it got buried — happy to put together a free website preview for ${company}.\\n\\n${cfg.SDR_NOME} · Remaking Agency`\n        : `Hi ${first}, closing the loop so I don't clutter your inbox. If you ever want a new site for ${company}, just reply to this email.\\n\\n${cfg.SDR_NOME} · Remaking Agency`;\n    saida.push({ json: {\n      acao: 'email',\n      para: cfg.TEST_MODE ? cfg.TEST_EMAIL : e.Email,\n      assunto: (cfg.TEST_MODE ? '[TESTE] ' : '') + (efu ? `Re: ${company}` : assunto(e)),\n      texto: corpo,\n      linha: { Telefone: e.Telefone, ETAPA: efu ? 'followup' : 'abordado', Tentativas: String(tent + 1), UltimoContato: agoraNY.toFormat(\"yyyy-MM-dd'T'HH:mm\"), ProximoFollowUp: proximo(e, !efu ? 3 : 4), Canal: 'email' },\n    } });\n  }\n}\nreturn saida;\n"
+    "jsCode": "// Remaking SDR → nó \"Seleciona\". Roda a cada 10 min. Escolhe NO MÁXIMO 1 WhatsApp\r\n// por rodada, sempre no horário comercial do fuso do lead, e monta a mensagem a partir dos modelos.\r\n// Saída: itens com { acao: 'whatsapp' | 'encerrar', ... }. Nada pra fazer → [].\r\nconst cfg = $('Config').first().json;\r\nconst pausaGeral = !!$('Lê pausa geral').first().json.pausa;\r\nconst enviados = Number($('Conta envios').first().json.enviados || 0);\r\nconst rows = $input.all().map(i => i.json).filter(r => r && r.Telefone);\r\nconst agoraNY = DateTime.now().setZone('America/New_York');\r\nconst LIMITE = cfg.TEST_MODE ? Number(cfg.TEST_LIMIT) : Number(cfg.DAILY_LIMIT);\r\nconst manual = cfg.manual === true;          // \"Teste manual\" no modo teste: ignora horário e limite\r\nif (!(manual && cfg.TEST_MODE) && (pausaGeral || enviados >= LIMITE)) return [];\r\n\r\nconst num = v => Number(String(v ?? '').replace(',', '.')) || 0;\r\nconst noHorario = r => {\r\n  const t = agoraNY.setZone(r.Fuso || 'America/New_York');\r\n  if (!t.isValid) return false;\r\n  if (manual && cfg.TEST_MODE) return true;\r\n  return t.weekday <= 5 && t.hour >= Number(cfg.HORA_INICIO) && t.hour < Number(cfg.HORA_FIM);\r\n};\r\nconst hojeDo = r => agoraNY.setZone(r.Fuso || 'America/New_York').toISODate();\r\nconst vence = r => !r.ProximoFollowUp || String(r.ProximoFollowUp).slice(0, 10) <= hojeDo(r);\r\nconst ativo = r => String(r.OptOut || '').toUpperCase() !== 'SIM';\r\nconst etapa = r => String(r.ETAPA || 'base').toLowerCase();\r\n\r\n/* ---------------- modelos (copy/abordagem-en.md) ---------------- */\r\n// Primeiro nome só se \"Contato\" parecer pessoa (1–2 palavras, sem cara de empresa e diferente do nome da empresa)\r\nfunction primeiroNome(r) {\r\n  const c = String(r.Contato || '').trim();\r\n  const emp = String(r.Empresa || '').toLowerCase();\r\n  if (!c || c.split(/\\s+/).length > 2) return '';\r\n  if (/\\b(llc|inc|co|corp|company|construction|paving|asphalt|services?|roofing|landscap\\w*|contract\\w*|group|sons|and|&|solutions|builders?|concrete|remodel\\w*|cleaning|painting|enterprises?|sealcoat\\w*|surfaces?|works|designs?|homes?|outdoors?|exteriors?|interiors?|stone|granite|marble|floors?|flooring|tile|pavers?|masonry|excavat\\w*|electric\\w*|plumbing|hvac|heating|cooling|lawn|tree|fenc\\w*|decks?|windows?|doors?|kitchens?|baths?|cabinets?|restoration|renovations?|improvements?|maintenance|repairs?|pros?|experts?|masters?|unlimited|usa|america|blacktop|sealing|driveways?)\\b/i.test(c)) return '';\r\n  const n = c.split(/\\s+/)[0];\r\n  if (!/^[A-Za-zÀ-ÿ-]{2,}$/.test(n) || emp.startsWith(n.toLowerCase())) return '';\r\n  return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();\r\n}\r\nconst pick = a => a[Math.floor(Math.random() * a.length)];\r\nconst NICHE = {\r\n  en: { paving: 'paving', remodeling: 'remodeling', countertops: 'countertop', roofing: 'roofing', landscaping: 'landscaping', masonry: 'masonry', excavation: 'excavation', exterior: 'home exterior', flooring: 'flooring', painting: 'painting', cleaning: 'cleaning', trades: 'home service', outro: 'local service' },\r\n  es: { paving: 'pavimentación', remodeling: 'remodelación', countertops: 'countertops', roofing: 'techos', landscaping: 'jardinería', masonry: 'albañilería', excavation: 'excavación', exterior: 'exteriores', flooring: 'pisos', painting: 'pintura', cleaning: 'limpieza', trades: 'servicios', outro: 'servicios' },\r\n  pt: { paving: 'pavimentação', remodeling: 'reforma', countertops: 'bancadas', roofing: 'telhados', landscaping: 'paisagismo', masonry: 'alvenaria', excavation: 'escavação', exterior: 'área externa', flooring: 'pisos', painting: 'pintura', cleaning: 'limpeza', trades: 'serviços', outro: 'serviços' },\r\n};\r\nfunction texto(r, tipo) {\r\n  const lang = ['en', 'es', 'pt'].includes(r.Idioma) ? r.Idioma : 'en';\r\n  const first = primeiroNome(r);\r\n  const company = String(r.Empresa || '').replace(/\\s*,?\\s*(llc|inc|corp|co)\\.?$/i, '').trim();\r\n  const niche = NICHE[lang][r.Nicho] || NICHE[lang].outro;\r\n  const rev = num(r.Reviews), rat = num(r.Rating);\r\n  const semSite = String(r.NotaSite) === '0' || !r.Site;\r\n  const me = cfg.SDR_NOME;\r\n  const ola = { en: first ? `Hi ${first}` : 'Hi there', es: first ? `Hola ${first}` : 'Hola', pt: first ? `Oi ${first}` : 'Oi, tudo bem' }[lang];\r\n  const prova = rev >= 3 ? { en: `${rev} reviews${rat ? ` and a ${rat}★ rating` : ''}`, es: `${rev} reseñas${rat ? ` y ${rat}★` : ''}`, pt: `${rev} avaliações${rat ? ` e nota ${rat}★` : ''}` }[lang] : '';\r\n\r\n  if (tipo === 'abertura') {\r\n    if (lang === 'es') return semSite\r\n      ? `${ola}, soy ${me} de Remaking Agency. Vi ${company} en Google${prova ? ` — ${prova}` : ''}, pero sin página web propia.\\n\\nHacemos sitios rápidos para empresas de ${niche} que convierten búsquedas de Google en llamadas. ¿Te preparo una vista previa gratis de cómo quedaría la tuya? Sin costo y sin compromiso.`\r\n      : `${ola}, soy ${me} de Remaking Agency. Revisé la página de ${company} y con algunos cambios podría traerte bastantes más cotizaciones desde el celular.\\n\\n¿Te preparo una vista previa gratis para que veas la diferencia?`;\r\n    if (lang === 'pt') return semSite\r\n      ? `${ola}! Aqui é a ${me}, da Remaking Agency. Vi a ${company} no Google${prova ? ` — ${prova}` : ''}, mas sem site próprio.\\n\\nA gente faz sites rápidos pra empresas de ${niche} que transformam busca no Google em ligação. Posso montar uma prévia grátis de como ficaria o de vocês? Sem custo e sem compromisso.`\r\n      : `${ola}! Aqui é a ${me}, da Remaking Agency. Dei uma olhada no site da ${company} e umas mudanças podem trazer bem mais pedidos de orçamento pelo celular.\\n\\nPosso montar uma prévia grátis pra você ver a diferença?`;\r\n    return semSite\r\n      ? pick([\r\n          `${ola}, ${me} here from Remaking Agency. Came across ${company} on Google${prova ? ` — ${prova}` : ''}, but no website of your own.\\n\\nWe build fast websites for ${niche} companies that turn those Google searches into calls. Want me to put together a free preview of what yours could look like? No cost, no strings.`,\r\n          `${ola}! This is ${me} with Remaking Agency. Found ${company} on Google Maps${prova ? ` (${prova} — nice!)` : ''} but couldn't find a website for you.\\n\\nWe make mobile-first sites for ${niche} businesses, built to get more calls and quote requests. Can I mock up a free preview for you? Zero cost to look.`,\r\n        ])\r\n      : pick([\r\n          `${ola}, ${me} from Remaking Agency. Took a quick look at ${company}'s website — a few changes could bring you noticeably more quote requests from phones.\\n\\nMind if I mock up a free preview so you can see the difference?`,\r\n          `${ola}! ${me} here, Remaking Agency. I checked out ${company}'s site and spotted some quick wins to turn more visitors into calls.\\n\\nWant a free preview of a refreshed version? No strings attached.`,\r\n        ]);\r\n  }\r\n  if (tipo === 'fu1') return {\r\n    en: pick([`Hey ${first || 'there'}, just making sure this didn't get buried 🙂 The preview takes about 48h and it's on us.`, `${first ? first + ', ' : ''}quick follow-up — still happy to put together that free website preview for ${company}. Want it?`]),\r\n    es: `${first ? first + ', ' : ''}¿alcanzaste a ver mi mensaje? La vista previa está lista en 48h y no te cuesta nada 🙂`,\r\n    pt: `${first ? first + ', ' : ''}conseguiu ver minha mensagem? A prévia fica pronta em 48h e não custa nada 🙂`,\r\n  }[lang];\r\n  return {\r\n    en: `Last one so I don't bother you: if you ever want a new site for ${company}, just reply here. All the best!`,\r\n    es: `Último mensaje para no molestarte: si algún día quieres una página nueva para ${company}, solo responde aquí. ¡Éxitos!`,\r\n    pt: `Última mensagem pra não incomodar: se um dia quiser um site novo pra ${company}, é só responder aqui. Sucesso!`,\r\n  }[lang];\r\n}\r\n\r\nconst proximo = (r, dias) => agoraNY.setZone(r.Fuso || 'America/New_York').plus({ days: dias }).toISODate();\r\nconst saida = [];\r\n\r\n/* ---------------- 1) encerra quem já recebeu 3 mensagens sem resposta ---------------- */\r\nif (!cfg.TEST_MODE) {\r\n  rows.filter(r => ['abordado', 'followup'].includes(etapa(r)) && num(r.Tentativas) >= 3 && vence(r))\r\n    .slice(0, 25)\r\n    .forEach(r => saida.push({ json: { acao: 'encerrar', linha: { Telefone: r.Telefone, ETAPA: 'perdido', ProximoFollowUp: '' } } }));\r\n}\r\n\r\n/* ---------------- 2) WhatsApp: follow-up vencido primeiro, depois lead novo ---------------- */\r\nconst podeWa = r => ativo(r) && String(r.WhatsApp).toUpperCase() !== 'NAO' && noHorario(r);\r\nconst fu = rows.filter(r => podeWa(r) && ['abordado', 'followup'].includes(etapa(r)) && [1, 2].includes(num(r.Tentativas)) && vence(r))\r\n  .sort((a, b) => num(b.Score) - num(a.Score))[0];\r\nconst fila = rows.filter(r => podeWa(r) && ['base', 'qualificado'].includes(etapa(r)) && num(r.Score) >= Number(cfg.SCORE_MIN))\r\n  .sort((a, b) => num(b.Score) - num(a.Score));\r\n// modo teste não grava nada na planilha → sorteia entre os 40 melhores pra cada teste ser um lead diferente\r\nconst novo = !fu && (cfg.TEST_MODE ? fila.slice(0, 40)[Math.floor(Math.random() * Math.min(40, fila.length))] : fila[0]);\r\nconst alvo = fu || novo;\r\nif (alvo) {\r\n  const tent = num(alvo.Tentativas);\r\n  const tipo = fu ? (tent === 1 ? 'fu1' : 'fu2') : 'abertura';\r\n  const t = texto(alvo, tipo);\r\n  const digitos = String(alvo.Telefone).replace(/\\D/g, '');\r\n  saida.push({ json: {\r\n    acao: 'whatsapp', tipo,\r\n    para: cfg.TEST_MODE ? String(cfg.TEST_NUMBER).replace(/\\D/g, '') : digitos,\r\n    texto: cfg.TEST_MODE ? `[TESTE → ${alvo.Empresa} · ${tipo}]\\n\\n${t}` : t,\r\n    textoMemoria: t,\r\n    esperaSeg: manual ? 0 : Math.floor(Math.random() * Number(cfg.ESPERA_MAX_SEG)),\r\n    digitandoMs: Math.min(5000, 1200 + t.length * 20),\r\n    contextoTeste: JSON.stringify(alvo),\r\n    linha: {\r\n      Telefone: alvo.Telefone,\r\n      ETAPA: tipo === 'abertura' ? 'abordado' : 'followup',\r\n      Tentativas: String(tent + 1),\r\n      UltimoContato: agoraNY.toFormat(\"yyyy-MM-dd'T'HH:mm\"),\r\n      ProximoFollowUp: proximo(alvo, tipo === 'abertura' ? 2 : tipo === 'fu1' ? 3 : 5),\r\n      Canal: 'whatsapp',\r\n    },\r\n    semWhatsApp: { Telefone: alvo.Telefone, WhatsApp: 'NAO' },\r\n  } });\r\n}\r\n\r\nreturn saida;\r\n"
    }
   },
   {
@@ -1806,30 +1794,6 @@
        },
        "renameOutput": true,
        "outputKey": "whatsapp"
-      },
-      {
-       "conditions": {
-        "options": {
-         "caseSensitive": true,
-         "leftValue": "",
-         "typeValidation": "strict",
-         "version": 2
-        },
-        "combinator": "and",
-        "conditions": [
-         {
-          "id": "5663d031-c929-6f34-d0c3-12d6d62c9bf6",
-          "leftValue": "={{ $json.acao }}",
-          "rightValue": "email",
-          "operator": {
-           "type": "string",
-           "operation": "equals"
-          }
-         }
-        ]
-       },
-       "renameOutput": true,
-       "outputKey": "email"
       },
       {
        "conditions": {
@@ -2412,7 +2376,7 @@
     1060
    ],
    "parameters": {
-    "jsCode": "// Envio falhou. Número sem WhatsApp (exists:false) não é erro: só marca e manda pro email.\r\nconst it = $('Envio escolhido').first().json;\r\nconst e = $input.first().json.error;\r\nconst txt = JSON.stringify(e || $input.first().json).toLowerCase();\r\nconst semWhatsApp = /exists\"?\\s*:\\s*false|not.?exist|não existe|no existe|is not on whatsapp/.test(txt);\r\nreturn [{ json: { semWhatsApp, linha: it.semWhatsApp, erro: txt.slice(0, 300), para: it.para } }];\n"
+    "jsCode": "// Envio falhou. Número sem WhatsApp (exists:false) não é erro: só marca WhatsApp=NAO e pula o lead.\r\nconst it = $('Envio escolhido').first().json;\r\nconst e = $input.first().json.error;\r\nconst txt = JSON.stringify(e || $input.first().json).toLowerCase();\r\nconst semWhatsApp = /exists\"?\\s*:\\s*false|not.?exist|não existe|no existe|is not on whatsapp/.test(txt);\r\nreturn [{ json: { semWhatsApp, linha: it.semWhatsApp, erro: txt.slice(0, 300), para: it.para } }];\n"
    }
   },
   {
@@ -2895,407 +2859,6 @@
    }
   },
   {
-   "id": "4d6a38a8-c8c3-b6b1-d4a7-2bf7cdd69c0c",
-   "name": "Envia email",
-   "type": "n8n-nodes-base.gmail",
-   "typeVersion": 2.1,
-   "position": [
-    980,
-    1360
-   ],
-   "parameters": {
-    "sendTo": "={{ $json.para }}",
-    "subject": "={{ $json.assunto }}",
-    "emailType": "text",
-    "message": "={{ $json.texto }}",
-    "options": {
-     "appendAttribution": false
-    }
-   },
-   "credentials": {
-    "gmailOAuth2": {
-     "name": "Remaking Email"
-    }
-   },
-   "disabled": true,
-   "onError": "continueRegularOutput"
-  },
-  {
-   "id": "20cb4924-2f21-e15b-e718-b83f9db4bb65",
-   "name": "Grava? (email)",
-   "type": "n8n-nodes-base.if",
-   "typeVersion": 2.2,
-   "position": [
-    1200,
-    1360
-   ],
-   "parameters": {
-    "conditions": {
-     "options": {
-      "caseSensitive": true,
-      "leftValue": "",
-      "typeValidation": "loose",
-      "version": 2
-     },
-     "combinator": "and",
-     "conditions": [
-      {
-       "id": "71645a8c-dfc1-4f42-2da4-33a0c8a124d6",
-       "leftValue": "={{ !$('Config').first().json.TEST_MODE }}",
-       "rightValue": "",
-       "operator": {
-        "type": "boolean",
-        "operation": "true",
-        "singleValue": true
-       }
-      }
-     ]
-    },
-    "looseTypeValidation": true,
-    "options": {}
-   },
-   "disabled": true
-  },
-  {
-   "id": "4ce4b27b-6d15-5205-e2a8-719c8b717387",
-   "name": "Linha (email)",
-   "type": "n8n-nodes-base.set",
-   "typeVersion": 3.4,
-   "position": [
-    1420,
-    1360
-   ],
-   "parameters": {
-    "mode": "manual",
-    "includeOtherFields": false,
-    "options": {},
-    "assignments": {
-     "assignments": [
-      {
-       "id": "8e8a1ca0-3ad0-9c26-11c5-31df0966f7ee",
-       "name": "linha",
-       "value": "={{ $('Seleciona').all().map(i => i.json).find(j => j.acao === 'email').linha }}",
-       "type": "object"
-      }
-     ]
-    }
-   },
-   "disabled": true
-  },
-  {
-   "id": "4bccbabf-498f-056c-1cfa-0eeb42a0a2a2",
-   "name": "Só a linha (email)",
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    1640,
-    1360
-   ],
-   "parameters": {
-    "jsCode": "// Entrega só as colunas que mudaram (a planilha atualiza só elas; o resto fica intacto).\r\nreturn [{ json: $input.first().json.linha }];\n"
-   },
-   "disabled": true
-  },
-  {
-   "id": "4729b111-0893-2546-5c5b-7550ead01ee7",
-   "name": "Marca email enviado",
-   "type": "n8n-nodes-base.googleSheets",
-   "typeVersion": 4.7,
-   "position": [
-    1860,
-    1360
-   ],
-   "parameters": {
-    "authentication": "oAuth2",
-    "resource": "sheet",
-    "operation": "update",
-    "documentId": {
-     "__rl": true,
-     "mode": "id",
-     "value": "={{ $('Config').first().json.SHEET_ID }}"
-    },
-    "sheetName": {
-     "__rl": true,
-     "mode": "name",
-     "value": "={{ $('Config').first().json.ABA }}"
-    },
-    "columns": {
-     "mappingMode": "autoMapInputData",
-     "value": {},
-     "matchingColumns": [
-      "Telefone"
-     ],
-     "schema": [
-      {
-       "id": "ID",
-       "displayName": "ID",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Empresa",
-       "displayName": "Empresa",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Contato",
-       "displayName": "Contato",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Telefone",
-       "displayName": "Telefone",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Email",
-       "displayName": "Email",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "WhatsApp",
-       "displayName": "WhatsApp",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Nicho",
-       "displayName": "Nicho",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Cidade",
-       "displayName": "Cidade",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Estado",
-       "displayName": "Estado",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Site",
-       "displayName": "Site",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Instagram",
-       "displayName": "Instagram",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "NotaSite",
-       "displayName": "NotaSite",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Score",
-       "displayName": "Score",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Origem",
-       "displayName": "Origem",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "ETAPA",
-       "displayName": "ETAPA",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Tentativas",
-       "displayName": "Tentativas",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "UltimoContato",
-       "displayName": "UltimoContato",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "ProximoFollowUp",
-       "displayName": "ProximoFollowUp",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Valor",
-       "displayName": "Valor",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "OptOut",
-       "displayName": "OptOut",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Observacoes",
-       "displayName": "Observacoes",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Criado",
-       "displayName": "Criado",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Rating",
-       "displayName": "Rating",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Reviews",
-       "displayName": "Reviews",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Fuso",
-       "displayName": "Fuso",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Idioma",
-       "displayName": "Idioma",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Motivo",
-       "displayName": "Motivo",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      },
-      {
-       "id": "Canal",
-       "displayName": "Canal",
-       "required": false,
-       "defaultMatch": false,
-       "display": true,
-       "type": "string",
-       "canBeUsedToMatch": true
-      }
-     ]
-    },
-    "options": {
-     "cellFormat": "RAW",
-     "handlingExtraData": "ignoreIt"
-    }
-   },
-   "credentials": {
-    "googleSheetsOAuth2Api": {
-     "id": "tZTyRYAYezwUZDdX",
-     "name": "Rodrigo Sistema"
-    }
-   },
-   "retryOnFail": true,
-   "waitBetweenTries": 2000,
-   "disabled": true
-  },
-  {
    "id": "dbc005d2-fe40-8bc6-564c-aa55f2bae58d",
    "name": "Só a linha (encerrar)",
    "type": "n8n-nodes-base.code",
@@ -3691,7 +3254,7 @@
     1800
    ],
    "parameters": {
-    "jsCode": "// Relatório das 17h (NY): funil, enviados hoje e leads quentes.\r\nconst cfg = $('Config').first().json;\r\nconst rows = $input.all().map(i => i.json).filter(r => r && r.Telefone);\r\nconst enviados = Number($('Conta envios (relatório)').first().json.enviados || 0);\r\nconst c = {}; rows.forEach(r => { const e = String(r.ETAPA || 'base').toLowerCase(); c[e] = (c[e] || 0) + 1; });\r\nconst hoje = DateTime.now().setZone('America/New_York').toISODate();\r\nconst respHoje = rows.filter(r => ['respondeu', 'interessado', 'proposta'].includes(String(r.ETAPA)) && String(r.UltimoContato || '').startsWith(hoje)).length;\r\nconst quentes = rows.filter(r => ['interessado', 'proposta'].includes(String(r.ETAPA))).slice(0, 8);\r\nconst semWa = rows.filter(r => String(r.WhatsApp).toUpperCase() === 'NAO').length;\r\nreturn [{ json: { avisoTexto: [\r\n  `📊 *Remaking SDR · ${hoje}*${cfg.TEST_MODE ? ' (MODO TESTE)' : ''}`,\r\n  `Enviados hoje: ${enviados} · conversas hoje: ${respHoje}`,\r\n  `Funil: base ${c.base || 0} · abordados ${(c.abordado || 0) + (c.followup || 0)} · responderam ${c.respondeu || 0} · quentes ${(c.interessado || 0) + (c.proposta || 0)} · ganhos ${c.ganho || 0} · perdidos ${c.perdido || 0}`,\r\n  `Sem WhatsApp (fila de email): ${semWa}`,\r\n  quentes.length ? '🔥 Quentes:\\n' + quentes.map(r => `• ${r.Empresa} — wa.me/${String(r.Telefone).replace(/\\D/g, '')}`).join('\\n') : '',\r\n].filter(Boolean).join('\\n') } }];\n"
+    "jsCode": "// Relatório das 17h (NY): funil, enviados hoje e leads quentes.\r\nconst cfg = $('Config').first().json;\r\nconst rows = $input.all().map(i => i.json).filter(r => r && r.Telefone);\r\nconst enviados = Number($('Conta envios (relatório)').first().json.enviados || 0);\r\nconst c = {}; rows.forEach(r => { const e = String(r.ETAPA || 'base').toLowerCase(); c[e] = (c[e] || 0) + 1; });\r\nconst hoje = DateTime.now().setZone('America/New_York').toISODate();\r\nconst respHoje = rows.filter(r => ['respondeu', 'interessado', 'proposta'].includes(String(r.ETAPA)) && String(r.UltimoContato || '').startsWith(hoje)).length;\r\nconst quentes = rows.filter(r => ['interessado', 'proposta'].includes(String(r.ETAPA))).slice(0, 8);\r\nconst semWa = rows.filter(r => String(r.WhatsApp).toUpperCase() === 'NAO').length;\r\nreturn [{ json: { avisoTexto: [\r\n  `📊 *Remaking SDR · ${hoje}*${cfg.TEST_MODE ? ' (MODO TESTE)' : ''}`,\r\n  `Enviados hoje: ${enviados} · conversas hoje: ${respHoje}`,\r\n  `Funil: base ${c.base || 0} · abordados ${(c.abordado || 0) + (c.followup || 0)} · responderam ${c.respondeu || 0} · quentes ${(c.interessado || 0) + (c.proposta || 0)} · ganhos ${c.ganho || 0} · perdidos ${c.perdido || 0}`,\r\n  `Sem WhatsApp (pulados): ${semWa}`,\r\n  quentes.length ? '🔥 Quentes:\\n' + quentes.map(r => `• ${r.Empresa} — wa.me/${String(r.Telefone).replace(/\\D/g, '')}`).join('\\n') : '',\r\n].filter(Boolean).join('\\n') } }];\n"
    }
   }
  ],
@@ -4288,13 +3851,6 @@
     ],
     [
      {
-      "node": "Envia email",
-      "type": "main",
-      "index": 0
-     }
-    ],
-    [
-     {
       "node": "Só a linha (encerrar)",
       "type": "main",
       "index": 0
@@ -4520,50 +4076,6 @@
     [
      {
       "node": "Me avisa",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Envia email": {
-   "main": [
-    [
-     {
-      "node": "Grava? (email)",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Grava? (email)": {
-   "main": [
-    [
-     {
-      "node": "Linha (email)",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Linha (email)": {
-   "main": [
-    [
-     {
-      "node": "Só a linha (email)",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Só a linha (email)": {
-   "main": [
-    [
-     {
-      "node": "Marca email enviado",
       "type": "main",
       "index": 0
      }

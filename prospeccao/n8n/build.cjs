@@ -1,4 +1,4 @@
-// Gera o workflow ÚNICO "Remaking · SDR (WhatsApp + Email)".
+// Gera o workflow ÚNICO "Remaking · SDR (WhatsApp)".
 //   node prospeccao/n8n/build.cjs
 // Saídas:
 //   prospeccao/n8n/remaking-sdr.json        → versão pública (sem telefone; vai pro GitHub)
@@ -28,7 +28,6 @@ function build(cfg) {
     redis: { redis: { id: '0fse1ikJ9eN7dZDR', name: 'Redis account' } },
     openai: { openAiApi: { id: '8wRvbHLSC0in8ynI', name: 'OpenAi account' } },
     evo: { evolutionApi: cfg.CRED_EVOLUTION?.id ? cfg.CRED_EVOLUTION : { name: 'Remaking' } },
-    gmail: { gmailOAuth2: cfg.CRED_GMAIL?.id ? cfg.CRED_GMAIL : { name: 'Remaking Email' } },
   };
   const nodes = [];
   const connections = {};
@@ -74,10 +73,10 @@ function build(cfg) {
 
   /* ================= GATILHOS + CONFIG ================= */
   sticky('Nota · Início', [-1000, -420], 900, 380, [
-    '## Remaking · SDR (WhatsApp + Email) — Luna',
+    '## Remaking · SDR (WhatsApp) — Luna',
     'Um workflow só. 3 caminhos: **entrada** (lead respondeu no WhatsApp) · **ciclo** (a cada 10 min: 1 abertura ou follow-up, no horário do fuso do lead) · **relatório** (17h NY no meu WhatsApp).',
     '',
-    '**Antes de ligar:** 1) credencial **Remaking** em todos os nós Evolution · 2) TEST_MODE=true (manda tudo pro meu número com [TESTE]) · 3) email só com EMAIL_ON=true + credencial Gmail da Remaking nos nós de email (estão desativados).',
+    '**Antes de ligar:** 1) credencial **Remaking** em todos os nós Evolution · 2) TEST_MODE=true (manda tudo pro meu número com [TESTE]).',
     'Planilha: REMAKING — LEADS (aba leads). Memória: Redis `rmk_<telefone>`. Código-fonte: github.com/diguinddtank-code/remaking → prospeccao/n8n',
   ].join('\n'), 5);
 
@@ -92,10 +91,10 @@ function build(cfg) {
   link('WhatsApp (Evolution)', 'Rota: entrada'); link('A cada 10 min', 'Rota: ciclo'); link('Teste manual', 'Rota: teste manual'); link('Relatório 17h', 'Rota: relatório');
 
   set('Config', [-560, 780], [
-    ['TEST_MODE', true, 'boolean'], ['TEST_NUMBER', cfg.TEST_NUMBER || '__SEU_NUMERO__'], ['TEST_LIMIT', 3, 'number'], ['TEST_EMAIL', cfg.TEST_EMAIL || ''],
+    ['TEST_MODE', true, 'boolean'], ['TEST_NUMBER', cfg.TEST_NUMBER || '__SEU_NUMERO__'], ['TEST_LIMIT', 3, 'number'],
     ['MEU_NUMERO', cfg.MEU_NUMERO || '__SEU_NUMERO__'], ['INSTANCIA', 'remaking'], ['SHEET_ID', cfg.SHEET_ID || '__ID_DA_PLANILHA__'], ['ABA', 'leads'],
     ['DAILY_LIMIT', 25, 'number'], ['SCORE_MIN', 70, 'number'], ['HORA_INICIO', 10, 'number'], ['HORA_FIM', 17, 'number'], ['ESPERA_MAX_SEG', 240, 'number'],
-    ['EMAIL_ON', false, 'boolean'], ['SDR_NOME', 'Luna'], ['PRECO', 400, 'number'], ['PRECO_CHEIO', 997, 'number'],
+    ['SDR_NOME', 'Luna'], ['PRECO', 400, 'number'], ['PRECO_CHEIO', 997, 'number'],
     ['BUFFER_SEG', 12, 'number'], ['PAUSA_HUMANO_MIN', 720, 'number'],
   ], true);
   link('Rota: entrada', 'Config'); link('Rota: ciclo', 'Config'); link('Rota: teste manual', 'Config'); link('Rota: relatório', 'Config');
@@ -177,13 +176,13 @@ function build(cfg) {
 
   /* ================= CICLO (disparo + follow-up) ================= */
   const y3 = 1000;
-  sticky('Nota · Ciclo', [-120, y3 - 140], 3700, 120, '## 2 · CICLO — a cada 10 min, no máximo 1 WhatsApp (e 1 email se ligado)\nSeg–sex, 10h–17h no fuso de CADA lead · follow-up D+2 e D+5 · 3 sem resposta = perdido · número sem WhatsApp vai pra fila de email · 3 erros seguidos = pausa 6h e me avisa · TEST_MODE manda pro meu número com [TESTE] e não grava nada.', 3);
+  sticky('Nota · Ciclo', [-120, y3 - 140], 3700, 120, '## 2 · CICLO — a cada 10 min, no máximo 1 WhatsApp\nSeg–sex, 10h–17h no fuso de CADA lead · follow-up D+2 e D+5 · 3 sem resposta = perdido · número sem WhatsApp é marcado e pulado · 3 erros seguidos = pausa 6h e me avisa · TEST_MODE manda pro meu número com [TESTE] e não grava nada.', 3);
   redis('Lê pausa geral', [-120, y3], { operation: 'get', key: 'rmk_pausa_geral', keyType: 'automatic', propertyName: 'pausa', options: {} });
   redis('Conta envios', [100, y3], { operation: 'get', key: `={{ ${C('TEST_MODE')} ? 'rmk_teste_' : 'rmk_env_' }}{{ $now.setZone('America/New_York').toFormat('yyyyMMdd') }}`, keyType: 'automatic', propertyName: 'enviados', options: {} });
   sheetsRead('Lê leads', [320, y3], null);
   code('Seleciona', [540, y3], read('seleciona.js'));
   node('Ação', 'n8n-nodes-base.switch', 3.2, [760, y3], {
-    rules: { values: ['whatsapp', 'email', 'encerrar'].map(a => ({
+    rules: { values: ['whatsapp', 'encerrar'].map(a => ({
       conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'strict', version: 2 }, combinator: 'and',
         conditions: [{ id: uid('acao' + a), leftValue: '={{ $json.acao }}', rightValue: a, operator: { type: 'string', operation: 'equals' } }] },
       renameOutput: true, outputKey: a })) }, options: {} });
@@ -221,20 +220,9 @@ function build(cfg) {
   link('Sem WhatsApp?', 'Grava? (sem WhatsApp)', 0); link('Grava? (sem WhatsApp)', 'Só a linha (sem WhatsApp)', 0); link('Só a linha (sem WhatsApp)', 'Marca sem WhatsApp');
   link('Sem WhatsApp?', 'Conta erro', 1); link('Conta erro', '3 erros seguidos?'); link('3 erros seguidos?', 'Pausa geral 6h', 0); link('Pausa geral 6h', 'Aviso de erros'); link('Aviso de erros', 'Me avisa');
 
-  // email (desativado até ter a credencial Gmail da Remaking)
-  node('Envia email', 'n8n-nodes-base.gmail', 2.1, [980, y3 + 360], {
-    sendTo: '={{ $json.para }}', subject: '={{ $json.assunto }}', emailType: 'text', message: '={{ $json.texto }}', options: { appendAttribution: false } },
-  { credentials: CRED.gmail, disabled: true, onError: 'continueRegularOutput' });
-  ifNode('Grava? (email)', [1200, y3 + 360], `!${C('TEST_MODE')}`, { disabled: true });
-  set('Linha (email)', [1420, y3 + 360], [['linha', `={{ $('Seleciona').all().map(i => i.json).find(j => j.acao === 'email').linha }}`, 'object']]);
-  nodes[nodes.length - 1].disabled = true;
-  code('Só a linha (email)', [1640, y3 + 360], pequenos['Linha p/ planilha'], { disabled: true });
-  sheetsWrite('Marca email enviado', [1860, y3 + 360]); nodes[nodes.length - 1].disabled = true;
-  link('Ação', 'Envia email', 1); chain('Envia email', 'Grava? (email)'); link('Grava? (email)', 'Linha (email)', 0); chain('Linha (email)', 'Só a linha (email)', 'Marca email enviado');
-
   code('Só a linha (encerrar)', [980, y3 + 560], pequenos['Linha p/ planilha'].replace('$input.first().json.linha', '$json.linha').replace('return [{ json: $json.linha }];', 'return $input.all().map(i => ({ json: i.json.linha }));'));
   sheetsWrite('Encerra sem resposta', [1200, y3 + 560]);
-  link('Ação', 'Só a linha (encerrar)', 2); link('Só a linha (encerrar)', 'Encerra sem resposta');
+  link('Ação', 'Só a linha (encerrar)', 1); link('Só a linha (encerrar)', 'Encerra sem resposta');
 
   /* ================= RELATÓRIO ================= */
   const y4 = 1800;
@@ -246,7 +234,7 @@ function build(cfg) {
   link('Resumo do dia', 'Me avisa');
 
   return {
-    name: 'Remaking · SDR (WhatsApp + Email)',
+    name: 'Remaking · SDR (WhatsApp)',
     nodes, connections,
     settings: { executionOrder: 'v1', timezone: 'America/New_York', saveManualExecutions: true },
   };
