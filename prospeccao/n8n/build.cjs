@@ -73,7 +73,7 @@ function build(cfg) {
 
   /* ================= GATILHOS + CONFIG ================= */
   sticky('Nota · Início', [-1000, -420], 900, 380, [
-    '## Remaking · SDR (WhatsApp) — Luna',
+    '## Remaking · SDR (WhatsApp), persona Rodrigo',
     'Um workflow só. 3 caminhos: **entrada** (lead respondeu no WhatsApp) · **ciclo** (a cada 10 min: 1 abertura ou follow-up, no horário do fuso do lead) · **relatório** (17h NY no meu WhatsApp).',
     '',
     '**Antes de ligar:** 1) credencial **Remaking** em todos os nós Evolution · 2) TEST_MODE=true (manda tudo pro meu número com [TESTE]).',
@@ -81,23 +81,23 @@ function build(cfg) {
   ].join('\n'), 5);
 
   node('WhatsApp (Evolution)', 'n8n-nodes-base.webhook', 2, [-1000, 0], { httpMethod: 'POST', path: 'remakingt', options: {} }, { webhookId: uid('wh-remakingt') });
-  node('A cada 10 min', 'n8n-nodes-base.scheduleTrigger', 1.2, [-1000, 700], { rule: { interval: [{ field: 'cronExpression', expression: '*/10 10-20 * * 1-5' }] } });
+  node('A cada 10 min', 'n8n-nodes-base.scheduleTrigger', 1.2, [-1000, 700], { rule: { interval: [{ field: 'cronExpression', expression: '*/10 8-23 * * *' }] } });
   node('Teste manual', 'n8n-nodes-base.manualTrigger', 1, [-1000, 880], {});
-  node('Relatório 17h', 'n8n-nodes-base.scheduleTrigger', 1.2, [-1000, 1500], { rule: { interval: [{ field: 'cronExpression', expression: '0 17 * * 1-5' }] } });
+  node('Relatório do dia', 'n8n-nodes-base.scheduleTrigger', 1.2, [-1000, 1500], { rule: { interval: [{ field: 'cronExpression', expression: '50 23 * * *' }] } });
   set('Rota: entrada', [-780, 0], [['rota', 'entrada']]);
   set('Rota: ciclo', [-780, 700], [['rota', 'ciclo']]);
   set('Rota: teste manual', [-780, 880], [['rota', 'ciclo'], ['manual', true, 'boolean']]);
   set('Rota: relatório', [-780, 1500], [['rota', 'relatorio']]);
-  link('WhatsApp (Evolution)', 'Rota: entrada'); link('A cada 10 min', 'Rota: ciclo'); link('Teste manual', 'Rota: teste manual'); link('Relatório 17h', 'Rota: relatório');
+  link('WhatsApp (Evolution)', 'Rota: entrada'); link('A cada 10 min', 'Rota: ciclo'); link('Teste manual', 'Rota: teste manual'); link('Relatório do dia', 'Rota: relatório');
   // mesmo que o Teste manual, mas disparável por link (path secreto só no config.local.json)
   node('Teste via link', 'n8n-nodes-base.webhook', 2, [-1000, 1060], { httpMethod: 'POST', path: cfg.TEST_PATH || 'remaking-sdr-teste-TROQUE-ESTE-PATH', options: {} }, { webhookId: uid('wh-teste') });
   link('Teste via link', 'Rota: teste manual');
 
   set('Config', [-560, 780], [
-    ['TEST_MODE', true, 'boolean'], ['TEST_NUMBER', cfg.TEST_NUMBER || '__SEU_NUMERO__'], ['TEST_LIMIT', 3, 'number'],
+    ['TEST_MODE', cfg.TEST_MODE ?? true, 'boolean'], ['TEST_NUMBER', cfg.TEST_NUMBER || '__SEU_NUMERO__'], ['TEST_LIMIT', 3, 'number'],
     ['MEU_NUMERO', cfg.MEU_NUMERO || '__SEU_NUMERO__'], ['INSTANCIA', 'remaking'], ['SHEET_ID', cfg.SHEET_ID || '__ID_DA_PLANILHA__'], ['ABA', 'leads'],
-    ['DAILY_LIMIT', 25, 'number'], ['SCORE_MIN', 70, 'number'], ['HORA_INICIO', 10, 'number'], ['HORA_FIM', 17, 'number'], ['ESPERA_MAX_SEG', 240, 'number'],
-    ['SDR_NOME', 'Luna'], ['PRECO', 400, 'number'], ['PRECO_CHEIO', 997, 'number'],
+    ['DAILY_LIMIT', cfg.DAILY_LIMIT ?? 15, 'number'], ['SCORE_MIN', 70, 'number'], ['HORA_INICIO', 8, 'number'], ['HORA_FIM', 20, 'number'], ['ESPERA_MAX_SEG', 240, 'number'],
+    ['SDR_NOME', 'Rodrigo'], ['PRECO', 400, 'number'], ['PRECO_CHEIO', 997, 'number'],
     ['BUFFER_SEG', 12, 'number'], ['PAUSA_HUMANO_MIN', 720, 'number'],
   ], true);
   link('Rota: entrada', 'Config'); link('Rota: ciclo', 'Config'); link('Rota: teste manual', 'Config'); link('Rota: relatório', 'Config');
@@ -179,9 +179,9 @@ function build(cfg) {
 
   /* ================= CICLO (disparo + follow-up) ================= */
   const y3 = 1000;
-  sticky('Nota · Ciclo', [-120, y3 - 140], 3700, 120, '## 2 · CICLO — a cada 10 min, no máximo 1 WhatsApp\nSeg–sex, 10h–17h no fuso de CADA lead · follow-up D+2 e D+5 · 3 sem resposta = perdido · número sem WhatsApp é marcado e pulado · 3 erros seguidos = pausa 6h e me avisa · TEST_MODE manda pro meu número com [TESTE] e não grava nada.', 3);
+  sticky('Nota · Ciclo', [-120, y3 - 140], 3700, 120, '## 2 · CICLO, a cada 10 min das 8h às 00h (Brasília), todo dia\nNo máximo 1 WhatsApp por rodada, só quando são 8h–20h no fuso do lead · checa 10 números de uma vez: sem WhatsApp = marcado NAO e sai da fila · follow-up D+2 e D+5 · 3 sem resposta = perdido · 3 erros seguidos = pausa 6h e me avisa · TEST_MODE manda pro meu número com [TESTE].', 3);
   redis('Lê pausa geral', [-120, y3], { operation: 'get', key: 'rmk_pausa_geral', keyType: 'automatic', propertyName: 'pausa', options: {} });
-  redis('Conta envios', [100, y3], { operation: 'get', key: `={{ ${C('TEST_MODE')} ? 'rmk_teste_' : 'rmk_env_' }}{{ $now.setZone('America/New_York').toFormat('yyyyMMdd') }}`, keyType: 'automatic', propertyName: 'enviados', options: {} });
+  redis('Conta envios', [100, y3], { operation: 'get', key: `={{ ${C('TEST_MODE')} ? 'rmk_teste_' : 'rmk_env_' }}{{ $now.setZone('America/Sao_Paulo').toFormat('yyyyMMdd') }}`, keyType: 'automatic', propertyName: 'enviados', options: {} });
   sheetsRead('Lê leads', [320, y3], null);
   code('Seleciona', [540, y3], read('seleciona.js'));
   node('Ação', 'n8n-nodes-base.switch', 3.2, [760, y3], {
@@ -191,35 +191,48 @@ function build(cfg) {
       renameOutput: true, outputKey: a })) }, options: {} });
   link('Qual rota?', 'Lê pausa geral', 1); chain('Lê pausa geral', 'Conta envios', 'Lê leads', 'Seleciona', 'Ação');
 
-  node('Envio escolhido', 'n8n-nodes-base.noOp', 1, [980, y3 - 100], {});
-  node('Espera aleatória', 'n8n-nodes-base.wait', 1.1, [1200, y3 - 100], { resume: 'timeInterval', amount: '={{ $json.esperaSeg }}', unit: 'seconds' }, { webhookId: uid('wait-random') });
-  evoSend('Envia WhatsApp', [1420, y3 - 100], `={{ $('Envio escolhido').first().json.para }}`, `={{ $('Envio escolhido').first().json.texto }}`, `={{ $('Envio escolhido').first().json.digitandoMs }}`, { onError: 'continueErrorOutput' });
-  redis('Conta +1', [1640, y3 - 200], { operation: 'incr', key: `={{ ${C('TEST_MODE')} ? 'rmk_teste_' : 'rmk_env_' }}{{ $now.setZone('America/New_York').toFormat('yyyyMMdd') }}`, expire: true, ttl: 172800 });
+  node('Checa WhatsApp', 'n8n-nodes-evolution-api.evolutionApi', 1, [980, y3 - 100], {
+    resource: 'chat-api', operation: 'check-number', instanceName: `={{ ${C('INSTANCIA')} }}`, numbers: "={{ $json.opcoes.map(o => o.digitos).join(',') }}" },
+  { credentials: CRED.evo, onError: 'continueRegularOutput', alwaysOutputData: true, retryOnFail: true, waitBetweenTries: 3000 });
+  code('Escolhido', [1200, y3 - 100], read('escolhido.js'));
+  ifNode('Tem número válido?', [1420, y3 - 100], '$json.temEscolhido');
+  ifNode('Tem sem WhatsApp?', [1420, y3 + 340], '$json.semWa.length > 0');
+  code('Linhas sem WhatsApp', [1640, y3 + 340], pequenos['Linhas sem WhatsApp']);
+  sheetsWrite('Tira da fila (sem WhatsApp)', [1860, y3 + 340]);
+  ifNode('Checagem falhou?', [1640, y3 + 160], '!$json.checagemOk');
+  code('Aviso checagem', [1860, y3 + 260], pequenos['Aviso checagem']);
+  node('Espera aleatória', 'n8n-nodes-base.wait', 1.1, [1640, y3 - 100], { resume: 'timeInterval', amount: '={{ $json.esperaSeg }}', unit: 'seconds' }, { webhookId: uid('wait-random') });
+  evoSend('Envia WhatsApp', [1860, y3 - 100], `={{ $('Escolhido').first().json.para }}`, `={{ $('Escolhido').first().json.texto }}`, `={{ $('Escolhido').first().json.digitandoMs }}`, { onError: 'continueRegularOutput', alwaysOutputData: true });
+  ifNode('Enviou?', [2080, y3 - 100], '$json.success !== false && !$json.error');
+  redis('Conta +1', [1640, y3 - 200], { operation: 'incr', key: `={{ ${C('TEST_MODE')} ? 'rmk_teste_' : 'rmk_env_' }}{{ $now.setZone('America/Sao_Paulo').toFormat('yyyyMMdd') }}`, expire: true, ttl: 172800 });
   redis('Zera erros', [1860, y3 - 200], { operation: 'delete', key: 'rmk_erros' });
-  redis('Memória da conversa', [2740, y3 - 300], { operation: 'push', list: `=rmk_{{ $('Envio escolhido').first().json.para }}`, tail: false,
-    messageData: `={{ JSON.stringify({ type: 'ai', data: { content: $('Envio escolhido').first().json.textoMemoria, additional_kwargs: {}, response_metadata: {} } }) }}` });
+  redis('Memória da conversa', [2740, y3 - 300], { operation: 'push', list: `=rmk_{{ $('Escolhido').first().json.para }}`, tail: false,
+    messageData: `={{ JSON.stringify({ type: 'ai', data: { content: $('Escolhido').first().json.textoMemoria, additional_kwargs: {}, response_metadata: {} } }) }}` });
   ifNode('Modo teste?', [2080, y3 - 200], C('TEST_MODE'));
-  redis('Guarda contexto teste', [2520, y3 - 300], { operation: 'set', key: 'rmk_teste_ctx', value: `={{ $('Envio escolhido').first().json.contextoTeste }}`, keyType: 'automatic', expire: true, ttl: 86400 });
-  set('Linha (enviado)', [2520, y3 - 120], [['linha', `={{ $('Envio escolhido').first().json.linha }}`, 'object']]);
+  redis('Guarda contexto teste', [2520, y3 - 300], { operation: 'set', key: 'rmk_teste_ctx', value: `={{ $('Escolhido').first().json.contextoTeste }}`, keyType: 'automatic', expire: true, ttl: 86400 });
+  set('Linha (enviado)', [2520, y3 - 120], [['linha', `={{ $('Escolhido').first().json.linha }}`, 'object']]);
   code('Só a linha (enviado)', [2740, y3 - 120], pequenos['Linha p/ planilha']);
   sheetsWrite('Marca enviado', [2960, y3 - 120]);
-  link('Ação', 'Envio escolhido', 0); chain('Envio escolhido', 'Espera aleatória', 'Envia WhatsApp');
-  redis('Limpa memória teste', [2300, y3 - 420], { operation: 'delete', key: `=rmk_{{ $('Envio escolhido').first().json.para }}` });
-  link('Envia WhatsApp', 'Conta +1', 0); chain('Conta +1', 'Zera erros', 'Modo teste?');
+  link('Ação', 'Checa WhatsApp', 0); chain('Checa WhatsApp', 'Escolhido');
+  link('Escolhido', 'Tem número válido?'); link('Tem número válido?', 'Espera aleatória', 0); link('Espera aleatória', 'Envia WhatsApp');
+  link('Escolhido', 'Tem sem WhatsApp?'); link('Tem sem WhatsApp?', 'Linhas sem WhatsApp', 0); link('Linhas sem WhatsApp', 'Tira da fila (sem WhatsApp)');
+  link('Tem número válido?', 'Checagem falhou?', 1); link('Checagem falhou?', 'Aviso checagem', 0); link('Aviso checagem', 'Conta erro');
+  redis('Limpa memória teste', [2300, y3 - 420], { operation: 'delete', key: `=rmk_{{ $('Escolhido').first().json.para }}` });
+  link('Envia WhatsApp', 'Enviou?'); link('Enviou?', 'Conta +1', 0); chain('Conta +1', 'Zera erros', 'Modo teste?');
   // teste: zera a conversa anterior (cada teste é um lead diferente) e guarda qual lead foi simulado
   link('Modo teste?', 'Limpa memória teste', 0); chain('Limpa memória teste', 'Guarda contexto teste', 'Memória da conversa');
   link('Modo teste?', 'Memória da conversa', 1); link('Modo teste?', 'Linha (enviado)', 1); chain('Linha (enviado)', 'Só a linha (enviado)', 'Marca enviado');
 
-  code('Analisa erro', [1640, y3 + 60], pequenos['Analisa erro']);
-  ifNode('Sem WhatsApp?', [1860, y3 + 60], '$json.semWhatsApp');
-  ifNode('Grava? (sem WhatsApp)', [2080, y3 - 20], `!${C('TEST_MODE')}`);
-  code('Só a linha (sem WhatsApp)', [2300, y3 - 20], pequenos['Linha p/ planilha']);
-  sheetsWrite('Marca sem WhatsApp', [2520, y3 - 20]);
-  redis('Conta erro', [2080, y3 + 160], { operation: 'incr', key: 'rmk_erros', expire: true, ttl: 3600 });
-  ifNode('3 erros seguidos?', [2300, y3 + 160], 'Number($json.rmk_erros) >= 3');
-  redis('Pausa geral 6h', [2520, y3 + 160], { operation: 'set', key: 'rmk_pausa_geral', value: '1', keyType: 'automatic', expire: true, ttl: 21600 });
-  code('Aviso de erros', [2740, y3 + 160], pequenos['Aviso de erros']);
-  link('Envia WhatsApp', 'Analisa erro', 1); link('Analisa erro', 'Sem WhatsApp?');
+  code('Analisa erro', [2300, y3 + 60], pequenos['Analisa erro']);
+  ifNode('Sem WhatsApp?', [2520, y3 + 60], '$json.semWhatsApp');
+  ifNode('Grava? (sem WhatsApp)', [2740, y3 - 20], `!${C('TEST_MODE')}`);
+  code('Só a linha (sem WhatsApp)', [2960, y3 - 20], pequenos['Linha p/ planilha']);
+  sheetsWrite('Marca sem WhatsApp', [3180, y3 - 20]);
+  redis('Conta erro', [2740, y3 + 160], { operation: 'incr', key: 'rmk_erros', expire: true, ttl: 3600 });
+  ifNode('3 erros seguidos?', [2960, y3 + 160], 'Number($json.rmk_erros) >= 3');
+  redis('Pausa geral 6h', [3180, y3 + 160], { operation: 'set', key: 'rmk_pausa_geral', value: '1', keyType: 'automatic', expire: true, ttl: 21600 });
+  code('Aviso de erros', [3400, y3 + 160], pequenos['Aviso de erros']);
+  link('Enviou?', 'Analisa erro', 1); link('Analisa erro', 'Sem WhatsApp?');
   link('Sem WhatsApp?', 'Grava? (sem WhatsApp)', 0); link('Grava? (sem WhatsApp)', 'Só a linha (sem WhatsApp)', 0); link('Só a linha (sem WhatsApp)', 'Marca sem WhatsApp');
   link('Sem WhatsApp?', 'Conta erro', 1); link('Conta erro', '3 erros seguidos?'); link('3 erros seguidos?', 'Pausa geral 6h', 0); link('Pausa geral 6h', 'Aviso de erros'); link('Aviso de erros', 'Me avisa');
 
@@ -229,8 +242,8 @@ function build(cfg) {
 
   /* ================= RELATÓRIO ================= */
   const y4 = 1800;
-  sticky('Nota · Relatório', [-120, y4 - 120], 1600, 100, '## 3 · RELATÓRIO — seg–sex 17h (NY) no meu WhatsApp: funil, enviados, conversas e quentes', 7);
-  redis('Conta envios (relatório)', [-120, y4], { operation: 'get', key: `={{ ${C('TEST_MODE')} ? 'rmk_teste_' : 'rmk_env_' }}{{ $now.setZone('America/New_York').toFormat('yyyyMMdd') }}`, keyType: 'automatic', propertyName: 'enviados', options: {} });
+  sticky('Nota · Relatório', [-120, y4 - 120], 1600, 100, '## 3 · RELATÓRIO, todo dia 23h50 (Brasília) no meu WhatsApp: funil, enviados, fila e quentes', 7);
+  redis('Conta envios (relatório)', [-120, y4], { operation: 'get', key: `={{ ${C('TEST_MODE')} ? 'rmk_teste_' : 'rmk_env_' }}{{ $now.setZone('America/Sao_Paulo').toFormat('yyyyMMdd') }}`, keyType: 'automatic', propertyName: 'enviados', options: {} });
   sheetsRead('Lê leads (relatório)', [100, y4], null);
   code('Resumo do dia', [320, y4], pequenos['Resumo do dia']);
   link('Qual rota?', 'Conta envios (relatório)', 2); chain('Conta envios (relatório)', 'Lê leads (relatório)', 'Resumo do dia');
@@ -239,7 +252,7 @@ function build(cfg) {
   return {
     name: 'Remaking · SDR (WhatsApp)',
     nodes, connections,
-    settings: { executionOrder: 'v1', timezone: 'America/New_York', saveManualExecutions: true },
+    settings: { executionOrder: 'v1', timezone: 'America/Sao_Paulo', saveManualExecutions: true },
   };
 }
 

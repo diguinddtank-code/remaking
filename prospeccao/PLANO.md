@@ -73,7 +73,7 @@ Copy em inglês/espanhol: [copy/abordagem-en.md](copy/abordagem-en.md) · portug
 
 ## Fase 4 — SDR no n8n
 
-✅ **Montado (17/12)** num workflow só — `Remaking · SDR (WhatsApp)`, SDR "Luna". Detalhes e passo a passo pra ligar em [n8n/README.md](n8n/README.md).
+✅ **No ar (17/12)** num workflow só, `Remaking · SDR (WhatsApp)`, falando como Rodrigo. 8h–00h Brasília todo dia, 15/dia. Detalhes e passo a passo pra ligar em [n8n/README.md](n8n/README.md).
 
 1. **Disparo + follow-up** — a cada 10 min, 1 WhatsApp por vez, 10h–17h no fuso do lead, Score ≥ 70, D+2 e D+5, depois `perdido`.
 2. **Agente (Luna)** — webhook `remakingt`, responde com IA em EN/ES/PT, oferece a prévia grátis, coleta logo/fotos/serviços, move etapa, me avisa quando esquentar.

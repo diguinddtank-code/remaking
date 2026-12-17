@@ -1,6 +1,8 @@
-// Remaking SDR → nó "Seleciona". Roda a cada 10 min. Escolhe NO MÁXIMO 1 WhatsApp
-// por rodada, sempre no horário comercial do fuso do lead, e monta a mensagem a partir dos modelos.
-// Saída: itens com { acao: 'whatsapp' | 'encerrar', ... }. Nada pra fazer → [].
+// Remaking SDR → nó "Seleciona". Roda a cada 10 min (8h–00h Brasília, todo dia). Manda NO MÁXIMO 1 WhatsApp
+// por rodada, só quando são HORA_INICIO–HORA_FIM no fuso do lead, e monta a mensagem a partir dos modelos.
+// Saída: { acao: 'whatsapp', opcoes: [até 10 candidatos em ordem] } — o nó "Checa WhatsApp" testa os números
+// e o "Escolhido" manda pro primeiro que tem WhatsApp (os sem WhatsApp são marcados NAO e saem da fila).
+// + itens { acao: 'encerrar' }. Nada pra fazer → [].
 const cfg = $('Config').first().json;
 const pausaGeral = !!$('Lê pausa geral').first().json.pausa;
 const enviados = Number($('Conta envios').first().json.enviados || 0);
@@ -15,7 +17,7 @@ const noHorario = r => {
   const t = agoraNY.setZone(r.Fuso || 'America/New_York');
   if (!t.isValid) return false;
   if (manual && cfg.TEST_MODE) return true;
-  return t.weekday <= 5 && t.hour >= Number(cfg.HORA_INICIO) && t.hour < Number(cfg.HORA_FIM);
+  return t.hour >= Number(cfg.HORA_INICIO) && t.hour < Number(cfg.HORA_FIM);
 };
 const hojeDo = r => agoraNY.setZone(r.Fuso || 'America/New_York').toISODate();
 const vence = r => !r.ProximoFollowUp || String(r.ProximoFollowUp).slice(0, 10) <= hojeDo(r);
@@ -55,8 +57,8 @@ function texto(r, tipo) {
       ? `${ola}, soy ${me} de Remaking Agency. Vi ${company} en Google${prova ? ` — ${prova}` : ''}, pero sin página web propia.\n\nHacemos sitios rápidos para empresas de ${niche} que convierten búsquedas de Google en llamadas. ¿Te preparo una vista previa gratis de cómo quedaría la tuya? Sin costo y sin compromiso.`
       : `${ola}, soy ${me} de Remaking Agency. Revisé la página de ${company} y con algunos cambios podría traerte bastantes más cotizaciones desde el celular.\n\n¿Te preparo una vista previa gratis para que veas la diferencia?`;
     if (lang === 'pt') return semSite
-      ? `${ola}! Aqui é a ${me}, da Remaking Agency. Vi a ${company} no Google${prova ? ` — ${prova}` : ''}, mas sem site próprio.\n\nA gente faz sites rápidos pra empresas de ${niche} que transformam busca no Google em ligação. Posso montar uma prévia grátis de como ficaria o de vocês? Sem custo e sem compromisso.`
-      : `${ola}! Aqui é a ${me}, da Remaking Agency. Dei uma olhada no site da ${company} e umas mudanças podem trazer bem mais pedidos de orçamento pelo celular.\n\nPosso montar uma prévia grátis pra você ver a diferença?`;
+      ? `${ola}! Aqui é o ${me}, da Remaking Agency. Vi a ${company} no Google${prova ? ` — ${prova}` : ''}, mas sem site próprio.\n\nA gente faz sites rápidos pra empresas de ${niche} que transformam busca no Google em ligação. Posso montar uma prévia grátis de como ficaria o de vocês? Sem custo e sem compromisso.`
+      : `${ola}! Aqui é o ${me}, da Remaking Agency. Dei uma olhada no site da ${company} e umas mudanças podem trazer bem mais pedidos de orçamento pelo celular.\n\nPosso montar uma prévia grátis pra você ver a diferença?`;
     return semSite
       ? pick([
           `${ola}, ${me} here from Remaking Agency. Came across ${company} on Google${prova ? ` — ${prova}` : ''}, but no website of your own.\n\nWe build fast websites for ${niche} companies that turn those Google searches into calls. Want me to put together a free preview of what yours could look like? No cost, no strings.`,
@@ -95,16 +97,18 @@ const fu = rows.filter(r => podeWa(r) && ['abordado', 'followup'].includes(etapa
   .sort((a, b) => num(b.Score) - num(a.Score))[0];
 const fila = rows.filter(r => podeWa(r) && ['base', 'qualificado'].includes(etapa(r)) && num(r.Score) >= Number(cfg.SCORE_MIN))
   .sort((a, b) => num(b.Score) - num(a.Score));
-// modo teste não grava nada na planilha → sorteia entre os 40 melhores pra cada teste ser um lead diferente
-const novo = !fu && (cfg.TEST_MODE ? fila.slice(0, 40)[Math.floor(Math.random() * Math.min(40, fila.length))] : fila[0]);
-const alvo = fu || novo;
-if (alvo) {
+// modo teste não grava nada na planilha → embaralha os 40 melhores pra cada teste ser um lead diferente
+const embaralha = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+const candidatos = fu ? [fu] : (cfg.TEST_MODE ? embaralha(fila.slice(0, 40)) : fila).slice(0, 10);
+// sem travessão (— –) nas mensagens: troca por vírgula
+const semTravessao = t => String(t).replace(/\s*[—–]\s*/g, ', ').replace(/, ([!?.])/g, '$1');
+function monta(alvo) {
   const tent = num(alvo.Tentativas);
   const tipo = fu ? (tent === 1 ? 'fu1' : 'fu2') : 'abertura';
-  const t = texto(alvo, tipo);
+  const t = semTravessao(texto(alvo, tipo));
   const digitos = String(alvo.Telefone).replace(/\D/g, '');
-  saida.push({ json: {
-    acao: 'whatsapp', tipo,
+  return {
+    tipo, digitos,
     para: cfg.TEST_MODE ? String(cfg.TEST_NUMBER).replace(/\D/g, '') : digitos,
     texto: cfg.TEST_MODE ? `[TESTE → ${alvo.Empresa} · ${tipo}]\n\n${t}` : t,
     textoMemoria: t,
@@ -118,9 +122,11 @@ if (alvo) {
       UltimoContato: agoraNY.toFormat("yyyy-MM-dd'T'HH:mm"),
       ProximoFollowUp: proximo(alvo, tipo === 'abertura' ? 2 : tipo === 'fu1' ? 3 : 5),
       Canal: 'whatsapp',
+      WhatsApp: 'SIM',
     },
     semWhatsApp: { Telefone: alvo.Telefone, WhatsApp: 'NAO' },
-  } });
+  };
 }
+if (candidatos.length) saida.push({ json: { acao: 'whatsapp', opcoes: candidatos.map(monta) } });
 
 return saida;

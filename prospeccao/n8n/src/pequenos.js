@@ -27,16 +27,26 @@ return [{ json: $input.first().json.linha }];
 
 //# Analisa erro
 // Envio falhou. Número sem WhatsApp (exists:false) não é erro: só marca WhatsApp=NAO e pula o lead.
-const it = $('Envio escolhido').first().json;
+const it = $('Escolhido').first().json;
 const e = $input.first().json.error;
 const txt = JSON.stringify(e || $input.first().json).toLowerCase();
-const semWhatsApp = /exists"?\s*:\s*false|not.?exist|não existe|no existe|is not on whatsapp/.test(txt);
+const semWhatsApp = /exists\\*"?\s*:\s*false|not.?exist|não existe|no existe|is not on whatsapp/.test(txt);
 return [{ json: { semWhatsApp, linha: it.semWhatsApp, erro: txt.slice(0, 300), para: it.para } }];
+
+//# Linhas sem WhatsApp
+// Números que a Evolution disse que NÃO têm WhatsApp: marca WhatsApp=NAO (saem da fila pra sempre).
+return $input.first().json.semWa.map(l => ({ json: l }));
+
+//# Aviso checagem
+// A checagem de números falhou (Evolution fora do ar / desconectada): não mandou nada nessa rodada.
+return [{ json: { erro: $input.first().json.erroChecagem } }];
 
 //# Aviso de erros
 // 3 erros de envio seguidos: o SDR pausa 6h sozinho e avisa.
-const a = $('Analisa erro').first().json;
-return [{ json: { avisoTexto: `⛔ *Remaking SDR*: 3 erros seguidos no envio de WhatsApp. Pausei os disparos por 6h.\nÚltimo erro: ${a.erro}\nConfira a instância "remaking" na Evolution (conectada?).` } }];
+let erro = '';
+try { erro = $('Analisa erro').first().json.erro; } catch (e) {}
+if (!erro) { try { erro = 'checagem de números falhou: ' + $('Aviso checagem').first().json.erro; } catch (e) { erro = '?'; } }
+return [{ json: { avisoTexto: `⛔ *Remaking SDR*: 3 erros seguidos no envio de WhatsApp. Pausei os disparos por 6h.\nÚltimo erro: ${erro}\nConfira a instância "remaking" na Evolution (conectada?).` } }];
 
 //# Resumo do dia
 // Relatório das 17h (NY): funil, enviados hoje e leads quentes.
@@ -44,14 +54,15 @@ const cfg = $('Config').first().json;
 const rows = $input.all().map(i => i.json).filter(r => r && r.Telefone);
 const enviados = Number($('Conta envios (relatório)').first().json.enviados || 0);
 const c = {}; rows.forEach(r => { const e = String(r.ETAPA || 'base').toLowerCase(); c[e] = (c[e] || 0) + 1; });
-const hoje = DateTime.now().setZone('America/New_York').toISODate();
+const hoje = DateTime.now().setZone('America/Sao_Paulo').toISODate();
 const respHoje = rows.filter(r => ['respondeu', 'interessado', 'proposta'].includes(String(r.ETAPA)) && String(r.UltimoContato || '').startsWith(hoje)).length;
 const quentes = rows.filter(r => ['interessado', 'proposta'].includes(String(r.ETAPA))).slice(0, 8);
 const semWa = rows.filter(r => String(r.WhatsApp).toUpperCase() === 'NAO').length;
 return [{ json: { avisoTexto: [
   `📊 *Remaking SDR · ${hoje}*${cfg.TEST_MODE ? ' (MODO TESTE)' : ''}`,
+  `Na fila (Score ≥ ${cfg.SCORE_MIN}, nunca abordados): ${rows.filter(r => ['base', 'qualificado'].includes(String(r.ETAPA || 'base')) && Number(r.Score) >= Number(cfg.SCORE_MIN) && String(r.WhatsApp).toUpperCase() !== 'NAO').length}`,
   `Enviados hoje: ${enviados} · conversas hoje: ${respHoje}`,
   `Funil: base ${c.base || 0} · abordados ${(c.abordado || 0) + (c.followup || 0)} · responderam ${c.respondeu || 0} · quentes ${(c.interessado || 0) + (c.proposta || 0)} · ganhos ${c.ganho || 0} · perdidos ${c.perdido || 0}`,
-  `Sem WhatsApp (pulados): ${semWa}`,
+  `Sem WhatsApp (tirados da fila): ${semWa}`,
   quentes.length ? '🔥 Quentes:\n' + quentes.map(r => `• ${r.Empresa} — wa.me/${String(r.Telefone).replace(/\D/g, '')}`).join('\n') : '',
 ].filter(Boolean).join('\n') } }];

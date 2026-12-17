@@ -7,7 +7,7 @@ let out = String($input.first().json.output ?? '').replace(/\r/g, '').trim();
 const tag = (nome) => { const m = out.match(new RegExp('\\[\\[\\s*' + nome + '\\s*:\\s*([^\\]]*)\\]\\]', 'i')); return m ? m[1].trim() : ''; };
 let etapaIA = tag('ETAPA').toLowerCase();
 const nota = tag('NOTA');
-out = out.replace(/\[\[[^\]]*\]\]/g, '').replace(/\n{3,}/g, '\n\n').trim();
+out = out.replace(/\[\[[^\]]*\]\]/g, '').replace(/\s*[—–]\s*/g, ', ').replace(/, ([!?.])/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
 
 // Só avança no funil (nunca volta), exceto perdido/humano
 const RANK = { '': 0, base: 0, qualificado: 1, abordado: 2, followup: 2, respondeu: 3, interessado: 4, proposta: 5, ganho: 6 };
@@ -46,12 +46,15 @@ const meta = {
   },
   avisar,
   avisoTexto: avisar ? [
-    etapaIA === 'humano' ? '🙋 *Remaking SDR*: lead pediu você (ou algo que a Luna não pode resolver)' : '🔥 *Remaking SDR*: lead QUENTE',
-    `🏢 ${p.empresa || p.Nome || '(sem nome)'} · +${p.Telefone}${p.ehTeste ? ' [TESTE]' : ''}`,
-    `📍 Etapa: ${etapa}${nota ? ' · ' + nota : ''}`,
-    `💬 "${String(p.mensagem).slice(0, 300)}"`,
-    `👉 https://wa.me/${p.Telefone}`,
-  ].join('\n') : '',
+    etapaIA === 'humano' ? '🙋 *Remaking SDR · lead quer falar com você*' : '🔥 *Remaking SDR · lead QUENTE (topou a prévia)*',
+    `🏢 ${p.empresa || p.Nome || '(sem nome)'}${p.ehTeste ? ' [TESTE]' : ''}`,
+    `📞 +${p.Telefone}`,
+    `📍 Etapa: ${etapa}`,
+    obs ? `📝 ${String(obs).slice(0, 600)}` : '',
+    `💬 Última msg: "${String(p.mensagem).slice(0, 300)}"`,
+    '',
+    `👉 Responda pelo WhatsApp da *Remaking* (o bot pausa 12h nesse lead quando você responde): https://wa.me/${p.Telefone}`,
+  ].filter(x => x !== '').join('\n').replace('\n👉', '\n\n👉') : '',
 };
 if (!blocos.length) return [{ json: { ...meta, texto: '', semTexto: true } }];
 return blocos.map((t, i) => ({ json: { ...meta, texto: t, parte: i + 1, digitandoMs: Math.min(5000, 900 + t.length * 25) } }));
