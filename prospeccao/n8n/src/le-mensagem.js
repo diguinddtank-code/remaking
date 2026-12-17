@@ -19,6 +19,9 @@ const grupo = /@g\.us$|status@broadcast|@newsletter$/.test(String(k.remoteJid ||
 const ehAudio = tipo === 'audioMessage';
 const fromMe = k.fromMe === true || String(k.fromMe) === 'true';
 const origemApp = String(d.source || '');
+// Modo teste: só conversa com o número de teste (ninguém mais recebe resposta da Luna)
+const cfg = $('Config').first().json;
+const foraDoTeste = cfg.TEST_MODE === true && Telefone !== String(cfg.TEST_NUMBER).replace(/\D/g, '');
 return [{ json: {
   Nome: d.pushName || '',
   Telefone,                                   // só dígitos (ex.: 15085551234) — usado no WhatsApp e no Redis
@@ -29,6 +32,7 @@ return [{ json: {
   Mensagem: String(texto).trim(),
   msgId: String(k.id || ''),
   ehAudio,
-  ignorar: grupo || !/^\d{8,15}$/.test(Telefone) || (evento !== '' && !/messages[._-]?upsert/i.test(evento))
+  foraDoTeste,
+  ignorar: grupo || foraDoTeste || !/^\d{8,15}$/.test(Telefone) || (evento !== '' && !/messages[._-]?upsert/i.test(evento))
     || (!fromMe && !ehAudio && !String(texto).trim()),
 } }];

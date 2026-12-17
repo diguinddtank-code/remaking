@@ -89,6 +89,9 @@ function build(cfg) {
   set('Rota: teste manual', [-780, 880], [['rota', 'ciclo'], ['manual', true, 'boolean']]);
   set('Rota: relatório', [-780, 1500], [['rota', 'relatorio']]);
   link('WhatsApp (Evolution)', 'Rota: entrada'); link('A cada 10 min', 'Rota: ciclo'); link('Teste manual', 'Rota: teste manual'); link('Relatório 17h', 'Rota: relatório');
+  // mesmo que o Teste manual, mas disparável por link (path secreto só no config.local.json)
+  node('Teste via link', 'n8n-nodes-base.webhook', 2, [-1000, 1060], { httpMethod: 'POST', path: cfg.TEST_PATH || 'remaking-sdr-teste-TROQUE-ESTE-PATH', options: {} }, { webhookId: uid('wh-teste') });
+  link('Teste via link', 'Rota: teste manual');
 
   set('Config', [-560, 780], [
     ['TEST_MODE', true, 'boolean'], ['TEST_NUMBER', cfg.TEST_NUMBER || '__SEU_NUMERO__'], ['TEST_LIMIT', 3, 'number'],

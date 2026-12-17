@@ -11,11 +11,12 @@ const { api } = require(cfg.N8N_API);
 (async () => {
   if (!cfg.WORKFLOW_ID) throw new Error('config.local.json sem WORKFLOW_ID');
   const vivo = await api('GET', '/workflows/' + cfg.WORKFLOW_ID);
-  const achar = tipo => vivo.nodes.map(n => n.credentials && n.credentials[tipo]).find(c => c && c.id);
+  const achar = tipo => vivo.nodes.map(n => n.credentials && n.credentials[tipo]).find(c => c && c.id && /^remaking$/i.test(c.name));
+  const outras = [...new Set(vivo.nodes.map(n => n.credentials?.evolutionApi?.name).filter(x => x && !/^remaking$/i.test(x)))];
+  if (outras.length) console.log('⚠ n8n tinha colocado outra credencial Evolution (' + outras.join(', ') + ') em alguns nós — vou trocar todas por Remaking.');
   const evo = achar('evolutionApi');
   if (evo) {
-    if (!/remaking/i.test(evo.name)) throw new Error(`Credencial Evolution "${evo.name}" não é a da Remaking — parei pra não mandar do número errado.`);
-    cfg.CRED_EVOLUTION = evo;
+        cfg.CRED_EVOLUTION = evo;
   }
   fs.writeFileSync(LOCAL, JSON.stringify(cfg, null, 2));
 
