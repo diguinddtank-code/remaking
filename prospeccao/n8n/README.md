@@ -5,7 +5,8 @@ Os JSONs dos workflows vão ficar nesta pasta (prontos pra colar no n8n) — **s
 
 ## Peças
 
-- Evolution: instância **REMAKING1** (número dedicado)
+- Evolution: instância **remaking** (número dedicado) · webhook `remakingt` já configurado
+- Credencial n8n da Evolution: **Remaking**
 - Google Sheets: planilha **"REMAKING — LEADS"**, aba `leads` (colunas em [../pipeline/schema.md](../pipeline/schema.md))
 - Redis Chat Memory: chave `rmk_<telefone>`, janela 10
 - Nó **Config** em todos os workflows: `TEST_MODE`, `TEST_NUMBER`, `TEST_LIMIT`, `DAILY_LIMIT`, `HORARIO_INICIO=10`, `HORARIO_FIM=17`
@@ -51,7 +52,7 @@ Conta por ETAPA + enviados hoje + respostas hoje → manda resumo no meu WhatsAp
 
 ## WF5 (Fase 6) — API do pipeline
 
-Webhook que o `pipeline/index.html` usa pra ler/gravar na planilha:
+Webhook que o pipeline (`/pipeline`) usa pra ler/gravar na planilha:
 
 - `GET  {url}?action=list` → `[{ID, Empresa, ..., ETAPA}]`
 - `POST {url}` body `{action:"update", lead:{ID, ...campos}}` → `{ok:true}`

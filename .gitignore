@@ -26,3 +26,6 @@ dist-ssr
 # Prospeccao: listas reais de leads NUNCA vao pro GitHub (repo publico)
 prospeccao/data/
 *.xlsx
+.env
+prospeccao/.env
+.claude/

@@ -15,9 +15,9 @@ Lista de empresas BR nos EUA → filtra quem tem WhatsApp → SDR (n8n + Evoluti
 | Peça | Ferramenta |
 |---|---|
 | Banco de leads | Google Sheets — planilha mestre **"REMAKING — LEADS"** (colunas em [pipeline/schema.md](pipeline/schema.md)) |
-| Pipeline visual | [pipeline/index.html](pipeline/index.html) (Kanban, abre direto no navegador) |
+| Pipeline visual | **remaking.vercel.app/pipeline** (React + GSAP, código em `pipeline-app/`) |
 | Automação | n8n self-hosted (VPS) |
-| WhatsApp | Evolution API — instância nova **REMAKING1** (número dedicado, nunca o meu pessoal) |
+| WhatsApp | Evolution API — instância **remaking** (credencial n8n "Remaking", webhook `remakingt`) (número dedicado, nunca o meu pessoal) |
 | Cérebro | AI Agent com GPT-4.1 mini + Redis Chat Memory (chave `rmk_<telefone>`) |
 
 ---
@@ -26,7 +26,7 @@ Lista de empresas BR nos EUA → filtra quem tem WhatsApp → SDR (n8n + Evoluti
 
 - [x] Pasta do projeto: `Desktop\Trabalhos\remaking\prospeccao`
 - [x] Repo no GitHub (`diguinddtank-code/remaking`, branch `sdr-prospeccao`)
-- [x] Pipeline (Kanban) + schema das colunas + modelo de CSV
+- [x] Pipeline (Kanban + visão geral) no ar em `/pipeline` + schema das colunas + modelo de CSV
 - [x] Este plano
 
 > ⚠️ O repo é **público**. Lista de lead real vai só em `prospeccao/data/` (ignorada pelo git) ou no Google Sheets. Nunca commitar telefone de lead.
@@ -57,7 +57,7 @@ Lista de empresas BR nos EUA → filtra quem tem WhatsApp → SDR (n8n + Evoluti
 ## Fase 3 — Infra do WhatsApp
 
 1. Chip/número dedicado só pra prospecção.
-2. Instância **REMAKING1** na Evolution.
+2. ~~Instância na Evolution~~ ✅ criada: **remaking**, webhook `remakingt`, credencial n8n **Remaking**.
 3. Aquecimento de 7 a 14 dias: conversar normal, foto de perfil com a marca, descrição, catálogo. Sem disparo frio nessa fase.
 4. Ter um 2º número de reserva já aquecendo (se o 1º cair, não para tudo).
 
@@ -86,7 +86,7 @@ Config igual à reativação da CB: `TEST_MODE`, `TEST_NUMBER`, `DAILY_LIMIT`. C
 
 ## Fase 6 — Escala + pipeline conectado
 
-- Dashboard lê e grava direto na planilha via webhook do n8n (campo "Webhook n8n" já existe no pipeline).
+- Dashboard lê e grava direto na planilha via webhook do n8n (engrenagem no pipeline já tem o campo).
 - Mais listas (Google Maps por cidade com forte presença BR: MA, FL, NJ, GA, CT, NY, TX).
 - Upsell pós-venda: manutenção mensal, Google Business, tráfego pago.
 
