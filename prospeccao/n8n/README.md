@@ -54,7 +54,7 @@ Todo dia **23h50** chega o resumo: enviados, fila, funil e lista de quentes.
 
 ## Os caminhos (técnico)
 
-**Entrada:** ignora grupo/status → se fui eu pelo celular, pausa 12h → áudio vira texto → junta mensagens (12s) → acha o lead → opt-out curto responde 1x e marca `perdido`+`OptOut` → IA (GPT-4.1 mini + Redis `rmk_<telefone>`) → tira `[[ETAPA]] [[NOTA]]` e travessões → responde em até 3 msgs → planilha → aviso.
+**Entrada:** ignora grupo/status → se fui eu pelo celular, pausa 12h → áudio vira texto → junta mensagens (12s) → acha o lead → opt-out curto responde 1x e marca `perdido`+`OptOut` → IA (gpt-6-luna + Redis `rmk_<telefone>`) → tira `[[ETAPA]] [[NOTA]]` e travessões → responde em até 3 msgs → planilha → aviso.
 **Ciclo:** pausa geral? limite? → lê planilha → seleciona → checa números → envia → conta → memória da IA → planilha.
 **Relatório:** 23h50 Brasília.
 

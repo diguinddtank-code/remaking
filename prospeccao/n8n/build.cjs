@@ -154,7 +154,7 @@ function build(cfg) {
   node('Luna (IA)', '@n8n/n8n-nodes-langchain.agent', 1.9, [760, y2 + 100], {
     promptType: 'define', text: '={{ $json.agentInput }}', options: { systemMessage: '=' + read('luna-prompt.txt') } }, { onError: 'continueErrorOutput' });
   node('OpenAI Chat Model', '@n8n/n8n-nodes-langchain.lmChatOpenAi', 1.3, [700, y2 + 320], {
-    model: { __rl: true, value: 'gpt-4.1-mini', mode: 'list', cachedResultName: 'gpt-4.1-mini' }, builtInTools: {}, options: { temperature: 0.6 } }, { credentials: CRED.openai, retryOnFail: true });
+    model: { __rl: true, value: cfg.MODELO || 'gpt-6-luna', mode: 'id' }, builtInTools: {}, options: {} }, { credentials: CRED.openai, retryOnFail: true });  // Luna não aceita temperature (só o padrão)
   node('Redis Chat Memory', '@n8n/n8n-nodes-langchain.memoryRedisChat', 1.5, [880, y2 + 320], {
     sessionIdType: 'customKey', sessionKey: `=rmk_{{ $('Prepara').first().json.Telefone }}`, contextWindowLength: 12 }, { credentials: CRED.redis });
   link('OpenAI Chat Model', 'Luna (IA)', 0, 'ai_languageModel'); link('Redis Chat Memory', 'Luna (IA)', 0, 'ai_memory');
